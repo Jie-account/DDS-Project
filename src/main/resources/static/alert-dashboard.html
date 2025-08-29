@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实时警报仪表板</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .alert-panel {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+            border-bottom: 2px solid #ff6b6b;
+            padding-bottom: 10px;
+        }
+
+        .alert-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .alert-item {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .alert-item:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .alert-item.new {
+            background: #fff3cd;
+            border-color: #ffeaa7;
+            animation: pulse 2s infinite;
+        }
+
+        .alert-level {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .alert-level.info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .alert-level.warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .alert-level.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .alert-level.critical {
+            background: #f5c6cb;
+            color: #721c24;
+            animation: blink 1s infinite;
+        }
+
+        .alert-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .alert-content {
+            color: #666;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .alert-time {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .stats-panel {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff6b6b;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .control-panel {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .control-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online {
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        .status-offline {
+            background: #dc3545;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes blink {
+
+            0%,
+            50% {
+                opacity: 1;
+            }
+
+            51%,
+            100% {
+                opacity: 0.3;
+            }
+        }
+
+        .alert-filters {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn.active {
+            background: #ff6b6b;
+            color: white;
+            border-color: #ff6b6b;
+        }
+
+        .filter-btn:hover {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>实时警报仪表板</h1>
+            <p>监控系统实时警报状态和统计信息</p>
+        </div>
+
+        <div class="content">
+            <!-- 统计面板 -->
+            <div class="stats-panel">
+                <div class="panel-title">
+                    <span class="status-indicator status-online" id="connection-status"></span>
+                    警报统计
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="total-alerts">0</div>
+                        <div class="stat-label">总警报数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="unread-alerts">0</div>
+                        <div class="stat-label">未读警报</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="critical-alerts">0</div>
+                        <div class="stat-label">严重警报</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="today-alerts">0</div>
+                        <div class="stat-label">今日警报</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 控制面板 -->
+            <div class="control-panel">
+                <div class="panel-title">控制面板</div>
+                <div class="control-buttons">
+                    <button class="btn btn-primary" onclick="testAlert('INFO')">测试信息警报</button>
+                    <button class="btn btn-warning" onclick="testAlert('WARNING')">测试警告警报</button>
+                    <button class="btn btn-danger" onclick="testAlert('ERROR')">测试错误警报</button>
+                    <button class="btn btn-danger" onclick="testAlert('CRITICAL')">测试严重警报</button>
+                    <button class="btn btn-success" onclick="markAllAlertsRead()">标记所有已读</button>
+                    <button class="btn btn-info" onclick="refreshData()">刷新数据</button>
+                    <button class="btn btn-warning" onclick="resetAlertStats()">重置统计</button>
+                    <button class="btn btn-info" onclick="triggerHealthCheck()">健康检查</button>
+                </div>
+            </div>
+
+            <!-- 警报面板 -->
+            <div class="dashboard-grid">
+                <!-- 实时警报 -->
+                <div class="alert-panel">
+                    <div class="panel-title">实时警报</div>
+                    <div class="alert-filters">
+                        <button class="filter-btn active" onclick="filterAlerts('all')">全部</button>
+                        <button class="filter-btn" onclick="filterAlerts('INFO')">信息</button>
+                        <button class="filter-btn" onclick="filterAlerts('WARNING')">警告</button>
+                        <button class="filter-btn" onclick="filterAlerts('ERROR')">错误</button>
+                        <button class="filter-btn" onclick="filterAlerts('CRITICAL')">严重</button>
+                    </div>
+                    <div class="alert-list" id="realtime-alerts">
+                        <div class="empty-state">
+                            <i>🔔</i>
+                            <p>暂无实时警报</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 历史警报 -->
+                <div class="alert-panel">
+                    <div class="panel-title">历史警报</div>
+                    <div class="alert-list" id="history-alerts">
+                        <div class="empty-state">
+                            <i>📋</i>
+                            <p>暂无历史警报</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <script>
+        let stompClient = null;
+        let currentFilter = 'all';
+        let alertCount = 0;
+
+        // 连接WebSocket
+        function connectWebSocket() {
+            const socket = new SockJS('/ws');
+            stompClient = Stomp.over(socket);
+            stompClient.connect({}, function (frame) {
+                console.log('Connected to WebSocket');
+                updateConnectionStatus(true);
+
+                // 订阅警报数据
+                stompClient.subscribe('/topic/alerts', function (message) {
+                    const data = JSON.parse(message.body);
+                    addRealtimeAlert(data);
+                    updateStatistics();
+                });
+
+                // 订阅系统状态
+                stompClient.subscribe('/topic/system/status', function (message) {
+                    const data = JSON.parse(message.body);
+                    console.log('System status:', data);
+                });
+            }, function (error) {
+                console.error('WebSocket连接失败:', error);
+                updateConnectionStatus(false);
+            });
+        }
+
+        // 更新连接状态
+        function updateConnectionStatus(isOnline) {
+            const statusIndicator = document.getElementById('connection-status');
+            if (isOnline) {
+                statusIndicator.className = 'status-indicator status-online';
+            } else {
+                statusIndicator.className = 'status-indicator status-offline';
+            }
+        }
+
+        // 添加实时警报
+        function addRealtimeAlert(alert) {
+            const alertList = document.getElementById('realtime-alerts');
+
+            // 移除空状态
+            if (alertList.querySelector('.empty-state')) {
+                alertList.innerHTML = '';
+            }
+
+            const alertItem = document.createElement('div');
+            alertItem.className = 'alert-item new';
+            alertItem.setAttribute('data-level', alert.level);
+
+            alertItem.innerHTML = `
+                <span class="alert-level ${alert.level.toLowerCase()}">${alert.level}</span>
+                <div class="alert-title">${alert.title}</div>
+                <div class="alert-content">${alert.content}</div>
+                <div class="alert-time">${new Date(alert.createdAt).toLocaleString()}</div>
+            `;
+
+            alertList.insertBefore(alertItem, alertList.firstChild);
+            alertCount++;
+
+            // 限制显示的警报数量
+            if (alertCount > 20) {
+                alertList.removeChild(alertList.lastChild);
+                alertCount--;
+            }
+
+            // 3秒后移除new类
+            setTimeout(() => {
+                alertItem.classList.remove('new');
+            }, 3000);
+
+            // 应用当前过滤器
+            applyFilter();
+        }
+
+        // 过滤警报
+        function filterAlerts(level) {
+            currentFilter = level;
+
+            // 更新按钮状态
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            applyFilter();
+        }
+
+        // 应用过滤器
+        function applyFilter() {
+            const alertItems = document.querySelectorAll('.alert-item');
+            alertItems.forEach(item => {
+                const level = item.getAttribute('data-level');
+                if (currentFilter === 'all' || level === currentFilter) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        // 测试警报
+        function testAlert(level) {
+            fetch(`/api/realtime-alerts/test?level=${level}`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        console.log('测试警报创建成功:', data.alert);
+                    } else {
+                        console.error('测试警报创建失败:', data.message);
+                    }
+                })
+                .catch(error => console.error('Error creating test alert:', error));
+        }
+
+        // 标记所有警报已读
+        function markAllAlertsRead() {
+            fetch('/api/alerts/read-all', { method: 'PUT' })
+                .then(() => {
+                    console.log('All alerts marked as read');
+                    updateStatistics();
+                })
+                .catch(error => console.error('Error marking alerts as read:', error));
+        }
+
+        // 重置警报统计
+        function resetAlertStats() {
+            fetch('/api/realtime-alerts/statistics/reset', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        console.log('警报统计已重置');
+                        updateStatistics();
+                    } else {
+                        console.error('重置警报统计失败:', data.message);
+                    }
+                })
+                .catch(error => console.error('Error resetting alert statistics:', error));
+        }
+
+        // 触发健康检查
+        function triggerHealthCheck() {
+            fetch('/api/realtime-alerts/health-check', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        console.log('系统健康检查已触发');
+                    } else {
+                        console.error('触发健康检查失败:', data.message);
+                    }
+                })
+                .catch(error => console.error('Error triggering health check:', error));
+        }
+
+        // 更新统计信息
+        function updateStatistics() {
+            // 获取警报统计
+            fetch('/api/realtime-alerts/statistics')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const stats = data.statistics;
+                        let totalAlerts = 0;
+                        for (let sensorType in stats) {
+                            totalAlerts += stats[sensorType];
+                        }
+                        document.getElementById('total-alerts').textContent = totalAlerts;
+                    }
+                })
+                .catch(error => console.error('Error fetching alert statistics:', error));
+
+            // 获取未读警报数量
+            fetch('/api/alerts/unread-count')
+                .then(response => response.json())
+                .then(count => {
+                    document.getElementById('unread-alerts').textContent = count;
+                })
+                .catch(error => console.error('Error fetching unread alert count:', error));
+
+            // 获取严重警报数量
+            fetch('/api/alerts/level/CRITICAL')
+                .then(response => response.json())
+                .then(alerts => {
+                    const unreadCritical = alerts.filter(alert => !alert.isRead).length;
+                    document.getElementById('critical-alerts').textContent = unreadCritical;
+                })
+                .catch(error => console.error('Error fetching critical alerts:', error));
+
+            // 获取今日警报数量
+            const today = new Date();
+            const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+            const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
+
+            fetch(`/api/alerts/range?startTime=${startOfDay.toISOString()}&endTime=${endOfDay.toISOString()}`)
+                .then(response => response.json())
+                .then(alerts => {
+                    document.getElementById('today-alerts').textContent = alerts.length;
+                })
+                .catch(error => console.error('Error fetching today alerts:', error));
+        }
+
+        // 刷新数据
+        function refreshData() {
+            updateStatistics();
+
+            // 获取未读警报
+            fetch('/api/alerts/unread')
+                .then(response => response.json())
+                .then(alerts => {
+                    const alertList = document.getElementById('realtime-alerts');
+                    alertList.innerHTML = '';
+                    alertCount = 0;
+
+                    if (alerts.length === 0) {
+                        alertList.innerHTML = `
+                            <div class="empty-state">
+                                <i>🔔</i>
+                                <p>暂无实时警报</p>
+                            </div>
+                        `;
+                    } else {
+                        alerts.forEach(alert => addRealtimeAlert(alert));
+                    }
+                })
+                .catch(error => console.error('Error fetching alerts:', error));
+        }
+
+        // 页面加载完成后初始化
+        window.onload = function () {
+            connectWebSocket();
+            updateStatistics();
+            refreshData();
+
+            // 定期更新统计信息
+            setInterval(updateStatistics, 30000); // 每30秒更新一次
+        };
+    </script>
+</body>
+
+</html>

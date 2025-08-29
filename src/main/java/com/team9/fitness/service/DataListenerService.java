@@ -26,6 +26,9 @@ public class DataListenerService implements ZRDDSService.DataListener {
     private AlertMessageService alertMessageService;
 
     @Autowired
+    private RealTimeAlertService realTimeAlertService;
+
+    @Autowired
     private WebSocketService webSocketService;
 
     @Autowired
@@ -117,8 +120,8 @@ public class DataListenerService implements ZRDDSService.DataListener {
                 // 更新统计数据
                 updateDataStats("temperature", sensorData.getValue());
 
-                // 检查阈值并创建警报
-                checkThresholdAndCreateAlert(sensorData, TEMPERATURE_THRESHOLD_KEY);
+                // 使用实时警报服务处理传感器数据
+                realTimeAlertService.processSensorData(sensorData);
 
                 // 推送WebSocket消息
                 webSocketService.pushTemperatureData(sensorData);
@@ -150,8 +153,8 @@ public class DataListenerService implements ZRDDSService.DataListener {
                 // 更新统计数据
                 updateDataStats("humidity", sensorData.getValue());
 
-                // 检查阈值并创建警报
-                checkThresholdAndCreateAlert(sensorData, HUMIDITY_THRESHOLD_KEY);
+                // 使用实时警报服务处理传感器数据
+                realTimeAlertService.processSensorData(sensorData);
 
                 // 推送WebSocket消息
                 webSocketService.pushHumidityData(sensorData);
@@ -242,6 +245,12 @@ public class DataListenerService implements ZRDDSService.DataListener {
             case "RESET_STATS":
                 resetAllStats();
                 break;
+            case "TEST_ALERT":
+                testAlert(param);
+                break;
+            case "RESET_ALERT_STATS":
+                resetAlertStatistics();
+                break;
             default:
                 log.warn("未知控制命令: {}", cmd);
         }
@@ -307,6 +316,30 @@ public class DataListenerService implements ZRDDSService.DataListener {
     }
 
     /**
+     * 测试警报功能
+     */
+    private void testAlert(String level) {
+        try {
+            AlertMessage.AlertLevel alertLevel = AlertMessage.AlertLevel.valueOf(level.toUpperCase());
+            realTimeAlertService.createCustomAlert(
+                    "测试警报",
+                    "这是一个测试警报，用于验证警报系统功能",
+                    alertLevel);
+            log.info("测试警报已创建: 级别={}", alertLevel);
+        } catch (IllegalArgumentException e) {
+            log.error("无效的警报级别: {}", level);
+        }
+    }
+
+    /**
+     * 重置警报统计
+     */
+    private void resetAlertStatistics() {
+        realTimeAlertService.resetAlertStatistics();
+        log.info("警报统计已重置");
+    }
+
+    /**
      * 更新数据统计
      */
     private void updateDataStats(String sensorType, Double value) {
@@ -356,24 +389,6 @@ public class DataListenerService implements ZRDDSService.DataListener {
 
                 log.warn("{}平均值超过阈值: {:.2f} > {:.2f}",
                         sensorType.equals("temperature") ? "温度" : "湿度", average, threshold);
-            }
-        });
-    }
-
-    /**
-     * 检查阈值并创建警报
-     */
-    private void checkThresholdAndCreateAlert(SensorData sensorData, String thresholdKey) {
-        systemConfigService.getDoubleConfig(thresholdKey).ifPresent(threshold -> {
-            if (sensorData.getValue() > threshold) {
-                AlertMessage.AlertLevel level = sensorData.getValue() > threshold * 1.2 ? AlertMessage.AlertLevel.ERROR
-                        : AlertMessage.AlertLevel.WARNING;
-
-                AlertMessage alert = alertMessageService.createSensorAlert(sensorData, threshold, level);
-                webSocketService.pushAlertData(alert);
-
-                log.warn("{}传感器数值超过阈值: {:.2f} > {:.2f}",
-                        sensorData.getSensorType().getDescription(), sensorData.getValue(), threshold);
             }
         });
     }

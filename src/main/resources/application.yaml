@@ -44,11 +44,22 @@ zrdds:
 # 传感器配置
 sensor:
   temperature:
-    interval: 10000000000  # 温度传感器数据发布间隔(毫秒)
+    interval: 2000  # 温度传感器数据发布间隔(毫秒) - 2秒
     threshold: 30.0  # 温度阈值
   humidity:
-    interval: 100000000000  # 湿度传感器数据发布间隔(毫秒)
+    interval: 2000  # 湿度传感器数据发布间隔(毫秒) - 2秒
     threshold: 80.0  # 湿度阈值
+
+# 实时警报配置
+alert:
+  frequency:
+    limit-minutes: 0.033  # 警报频率限制（分钟）- 2秒 (2/60=0.033分钟)
+  upgrade:
+    threshold-count: 3  # 警报升级阈值（连续次数）
+  cleanup:
+    retention-days: 30  # 警报保留天数
+  health-check:
+    interval-minutes: 5  # 系统健康检查间隔（分钟）
 
 # 日志配置
 logging:

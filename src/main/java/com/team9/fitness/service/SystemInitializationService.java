@@ -28,6 +28,12 @@ public class SystemInitializationService implements CommandLineRunner {
     @Value("${sensor.humidity.threshold:80.0}")
     private double defaultHumidityThreshold;
 
+    @Value("${alert.frequency.limit-minutes:0.033}")
+    private double defaultAlertFrequencyLimit;
+
+    @Value("${alert.upgrade.threshold-count:3}")
+    private int defaultAlertUpgradeThreshold;
+
     @Override
     public void run(String... args) throws Exception {
         log.info("开始系统初始化...");
@@ -111,6 +117,24 @@ public class SystemInitializationService implements CommandLineRunner {
                     "system.version",
                     "1.0.0",
                     "系统版本配置");
+        }
+
+        // 警报频率限制配置
+        if (!systemConfigService.configExists("alert.frequency.limit.minutes")) {
+            systemConfigService.saveConfig(
+                    "alert.frequency.limit.minutes",
+                    String.valueOf(defaultAlertFrequencyLimit),
+                    "警报频率限制配置（分钟）");
+            log.info("创建警报频率限制配置: {}分钟", defaultAlertFrequencyLimit);
+        }
+
+        // 警报升级阈值配置
+        if (!systemConfigService.configExists("alert.upgrade.threshold.count")) {
+            systemConfigService.saveConfig(
+                    "alert.upgrade.threshold.count",
+                    String.valueOf(defaultAlertUpgradeThreshold),
+                    "警报升级阈值配置（连续次数）");
+            log.info("创建警报升级阈值配置: {}次", defaultAlertUpgradeThreshold);
         }
     }
 }

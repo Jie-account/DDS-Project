@@ -3,6 +3,7 @@ package com.team9.fitness.controller;
 import com.team9.fitness.entity.SensorData;
 import com.team9.fitness.service.SensorDataService;
 import com.team9.fitness.service.SensorDataPublisherService;
+import com.team9.fitness.service.RealTimeAlertService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -28,6 +30,9 @@ public class SensorController {
 
     @Autowired
     private SensorDataPublisherService sensorDataPublisherService;
+
+    @Autowired
+    private RealTimeAlertService realTimeAlertService;
 
     /**
      * 获取最新的传感器数据
@@ -81,7 +86,7 @@ public class SensorController {
     public ResponseEntity<SensorData> generateTemperatureData() {
         double temperature = 20.0 + Math.random() * 15.0; // 生成20-35度之间的随机温度
         sensorDataPublisherService.publishManualTemperatureData(temperature);
-        
+
         // 获取最新保存的数据
         Optional<SensorData> sensorData = sensorDataService.getLatestSensorData(SensorData.SensorType.TEMPERATURE);
         return sensorData.map(ResponseEntity::ok)
@@ -95,11 +100,55 @@ public class SensorController {
     public ResponseEntity<SensorData> generateHumidityData() {
         double humidity = 40.0 + Math.random() * 50.0; // 生成40-90%之间的随机湿度
         sensorDataPublisherService.publishManualHumidityData(humidity);
-        
+
         // 获取最新保存的数据
         Optional<SensorData> sensorData = sensorDataService.getLatestSensorData(SensorData.SensorType.HUMIDITY);
         return sensorData.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.ok().build());
+    }
+
+    /**
+     * 手动生成指定温度数据
+     */
+    @PostMapping("/temperature/manual")
+    public ResponseEntity<SensorData> generateManualTemperatureData(@RequestBody Map<String, Double> request) {
+        Double temperature = request.get("value");
+        if (temperature == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        sensorDataPublisherService.publishManualTemperatureData(temperature);
+
+        // 获取最新保存的数据
+        Optional<SensorData> sensorData = sensorDataService.getLatestSensorData(SensorData.SensorType.TEMPERATURE);
+        if (sensorData.isPresent()) {
+            // 手动触发警报检查
+            realTimeAlertService.processSensorData(sensorData.get());
+            return ResponseEntity.ok(sensorData.get());
+        }
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * 手动生成指定湿度数据
+     */
+    @PostMapping("/humidity/manual")
+    public ResponseEntity<SensorData> generateManualHumidityData(@RequestBody Map<String, Double> request) {
+        Double humidity = request.get("value");
+        if (humidity == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        sensorDataPublisherService.publishManualHumidityData(humidity);
+
+        // 获取最新保存的数据
+        Optional<SensorData> sensorData = sensorDataService.getLatestSensorData(SensorData.SensorType.HUMIDITY);
+        if (sensorData.isPresent()) {
+            // 手动触发警报检查
+            realTimeAlertService.processSensorData(sensorData.get());
+            return ResponseEntity.ok(sensorData.get());
+        }
+        return ResponseEntity.ok().build();
     }
 
     /**

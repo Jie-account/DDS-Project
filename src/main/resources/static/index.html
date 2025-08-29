@@ -29,6 +29,39 @@
             text-align: center;
         }
 
+        .nav-bar {
+            background: #f8f9fa;
+            padding: 10px 20px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .nav-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 8px 16px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .nav-link.active {
+            background: #667eea;
+            color: white;
+        }
+
         .content {
             padding: 20px;
         }
@@ -86,6 +119,24 @@
             font-weight: bold;
             color: #856404;
             margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .alert-link {
+            color: #856404;
+            text-decoration: none;
+            font-size: 14px;
+            padding: 4px 8px;
+            border: 1px solid #856404;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+
+        .alert-link:hover {
+            background: #856404;
+            color: white;
         }
 
         .alert-list {
@@ -98,16 +149,21 @@
             border: 1px solid #ffeaa7;
             border-radius: 4px;
             padding: 10px;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
         }
 
         .alert-level {
             display: inline-block;
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 11px;
             font-weight: bold;
-            margin-right: 10px;
+            margin-right: 8px;
+        }
+
+        .alert-level.info {
+            background: #d1ecf1;
+            color: #0c5460;
         }
 
         .alert-level.warning {
@@ -126,42 +182,44 @@
         }
 
         .control-section {
-            background: #e8f5e8;
-            border: 1px solid #c3e6c3;
+            background: white;
+            border: 1px solid #e0e0e0;
             border-radius: 8px;
             padding: 20px;
+            margin-bottom: 20px;
         }
 
         .control-title {
             font-size: 18px;
             font-weight: bold;
-            color: #155724;
             margin-bottom: 15px;
+            color: #333;
         }
 
         .control-buttons {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
         }
 
         .btn {
-            padding: 10px 20px;
+            padding: 12px 20px;
             border: none;
-            border-radius: 4px;
-            cursor: pointer;
+            border-radius: 6px;
             font-size: 14px;
             font-weight: bold;
-            transition: background-color 0.3s;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
         }
 
         .btn-primary {
-            background: #667eea;
+            background: #007bff;
             color: white;
-        }
-
-        .btn-primary:hover {
-            background: #5a6fd8;
         }
 
         .btn-success {
@@ -169,17 +227,14 @@
             color: white;
         }
 
-        .btn-success:hover {
-            background: #218838;
-        }
-
         .btn-warning {
             background: #ffc107;
             color: #212529;
         }
 
-        .btn-warning:hover {
-            background: #e0a800;
+        .btn-info {
+            background: #17a2b8;
+            color: white;
         }
 
         .status-indicator {
@@ -192,10 +247,25 @@
 
         .status-online {
             background: #28a745;
+            animation: pulse 2s infinite;
         }
 
         .status-offline {
             background: #dc3545;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+
+            100% {
+                opacity: 1;
+            }
         }
     </style>
 </head>
@@ -205,6 +275,15 @@
         <div class="header">
             <h1>传感器监控系统</h1>
             <p>实时监控温度和湿度传感器数据</p>
+        </div>
+
+        <div class="nav-bar">
+            <div class="nav-links">
+                <a href="/" class="nav-link active">监控面板</a>
+                <a href="/alert-dashboard.html" class="nav-link">实时警报</a>
+                <a href="/user.html" class="nav-link">用户管理</a>
+                <a href="/api-test.html" class="nav-link">API测试</a>
+            </div>
         </div>
 
         <div class="content">
@@ -228,8 +307,11 @@
             <!-- 警报信息 -->
             <div class="alert-section">
                 <div class="alert-title">
-                    <span class="status-indicator status-online" id="alert-status"></span>
-                    实时警报
+                    <span>
+                        <span class="status-indicator status-online" id="alert-status"></span>
+                        实时警报
+                    </span>
+                    <a href="/alert-dashboard.html" class="alert-link">查看详细</a>
                 </div>
                 <div class="alert-list" id="alert-list">
                     <div class="alert-item">
@@ -247,6 +329,7 @@
                     <button class="btn btn-primary" onclick="generateHumidity()">生成湿度数据</button>
                     <button class="btn btn-success" onclick="markAllAlertsRead()">标记所有警报已读</button>
                     <button class="btn btn-warning" onclick="refreshData()">刷新数据</button>
+                    <button class="btn btn-info" onclick="testAlert()">测试警报</button>
                 </div>
             </div>
         </div>
@@ -321,7 +404,7 @@
             alertCount++;
 
             // 限制显示的警报数量
-            if (alertCount > 10) {
+            if (alertCount > 5) {
                 alertList.removeChild(alertList.lastChild);
                 alertCount--;
             }
@@ -354,6 +437,20 @@
                     console.log('All alerts marked as read');
                 })
                 .catch(error => console.error('Error marking alerts as read:', error));
+        }
+
+        // 测试警报
+        function testAlert() {
+            fetch('/api/realtime-alerts/test?level=WARNING', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        console.log('Test alert created successfully:', data.alert);
+                    } else {
+                        console.error('Failed to create test alert:', data.message);
+                    }
+                })
+                .catch(error => console.error('Error creating test alert:', error));
         }
 
         // 刷新数据

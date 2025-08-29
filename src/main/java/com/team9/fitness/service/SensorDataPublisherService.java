@@ -27,6 +27,9 @@ public class SensorDataPublisherService {
     @Autowired
     private SensorDataService sensorDataService;
 
+    @Autowired
+    private RealTimeAlertService realTimeAlertService;
+
     @Value("${sensor.temperature.interval:5000}")
     private long temperatureInterval;
 
@@ -68,6 +71,9 @@ public class SensorDataPublisherService {
             // 发布到ZRDDS主题
             zrddsService.publishData("Sensor/Temperature", jsonData);
 
+            // 直接触发警报检查（确保警报生成）
+            realTimeAlertService.processSensorData(sensorData);
+
             log.debug("温度数据发布成功: value={}°C", temperature);
 
         } catch (Exception e) {
@@ -105,6 +111,9 @@ public class SensorDataPublisherService {
 
             // 发布到ZRDDS主题
             zrddsService.publishData("Sensor/Humidity", jsonData);
+
+            // 直接触发警报检查（确保警报生成）
+            realTimeAlertService.processSensorData(sensorData);
 
             log.debug("湿度数据发布成功: value={}%", humidity);
 
