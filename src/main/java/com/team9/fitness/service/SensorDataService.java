@@ -1,7 +1,7 @@
 package com.team9.fitness.service;
 
 import com.team9.fitness.entity.SensorData;
-import com.team9.fitness.repository.SensorDataRepository;
+import com.team9.fitness.mapper.SensorDataMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,14 +22,16 @@ public class SensorDataService {
     private static final Logger log = LoggerFactory.getLogger(SensorDataService.class);
 
     @Autowired
-    private SensorDataRepository sensorDataRepository;
+    private SensorDataMapper sensorDataMapper;
 
     /**
      * 保存传感器数据
      */
     public SensorData saveSensorData(SensorData sensorData) {
         log.info("保存传感器数据: 类型={}, 值={}", sensorData.getSensorType(), sensorData.getValue());
-        return sensorDataRepository.save(sensorData);
+        sensorData.setCreatedAtIfNull();
+        sensorDataMapper.insert(sensorData);
+        return sensorData;
     }
 
     /**
@@ -37,7 +39,8 @@ public class SensorDataService {
      */
     @Transactional(readOnly = true)
     public Optional<SensorData> getLatestSensorData(SensorData.SensorType sensorType) {
-        return sensorDataRepository.findFirstBySensorTypeOrderByCreatedAtDesc(sensorType);
+        SensorData sensorData = sensorDataMapper.selectFirstBySensorTypeOrderByCreatedAtDesc(sensorType.name());
+        return Optional.ofNullable(sensorData);
     }
 
     /**
@@ -47,8 +50,8 @@ public class SensorDataService {
     public List<SensorData> getSensorDataByTimeRange(SensorData.SensorType sensorType,
             LocalDateTime startTime,
             LocalDateTime endTime) {
-        return sensorDataRepository.findBySensorTypeAndCreatedAtBetweenOrderByCreatedAtDesc(
-                sensorType, startTime, endTime);
+        return sensorDataMapper.selectBySensorTypeAndCreatedAtBetweenOrderByCreatedAtDesc(
+                sensorType.name(), startTime, endTime);
     }
 
     /**
@@ -56,7 +59,7 @@ public class SensorDataService {
      */
     @Transactional(readOnly = true)
     public List<SensorData> getRecentSensorData(SensorData.SensorType sensorType) {
-        return sensorDataRepository.findTop10BySensorTypeOrderByCreatedAtDesc(sensorType);
+        return sensorDataMapper.selectTop10BySensorTypeOrderByCreatedAtDesc(sensorType.name());
     }
 
     /**
@@ -66,7 +69,7 @@ public class SensorDataService {
     public Double calculateAverage(SensorData.SensorType sensorType,
             LocalDateTime startTime,
             LocalDateTime endTime) {
-        return sensorDataRepository.calculateAverageByTypeAndTimeRange(sensorType, startTime, endTime);
+        return sensorDataMapper.calculateAverageByTypeAndTimeRange(sensorType.name(), startTime, endTime);
     }
 
     /**
@@ -74,6 +77,6 @@ public class SensorDataService {
      */
     public void cleanupOldData(LocalDateTime beforeTime) {
         log.info("清理{}之前的数据", beforeTime);
-        sensorDataRepository.deleteByCreatedAtBefore(beforeTime);
+        sensorDataMapper.deleteByCreatedAtBefore(beforeTime);
     }
 }

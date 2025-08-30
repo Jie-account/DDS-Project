@@ -3,7 +3,7 @@ package com.team9.fitness.service;
 import com.team9.fitness.dto.SignInDTO;
 import com.team9.fitness.dto.SignUpDTO;
 import com.team9.fitness.entity.User;
-import com.team9.fitness.repository.UserRepository;
+import com.team9.fitness.mapper.UserMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -16,7 +16,7 @@ import java.util.Map;
 public class UserService {
 
     @Autowired
-    private UserRepository userRepository;
+    private UserMapper userMapper;
 
     /**
      * 用户登录
@@ -33,11 +33,11 @@ public class UserService {
         }
 
         // 查询用户
-        Long count = userRepository.judge(signInDTO.getUsername(), signInDTO.getPassword());
+        Long count = userMapper.judge(signInDTO.getUsername(), signInDTO.getPassword());
 
         if (count > 0) {
             // 获取用户信息
-            User user = userRepository.findByUsername(signInDTO.getUsername());
+            User user = userMapper.selectByUsername(signInDTO.getUsername());
             response.put("success", true);
             response.put("message", "登录成功");
             response.put("user", user);
@@ -64,7 +64,7 @@ public class UserService {
         }
 
         // 检查用户名是否已存在
-        Long existingCount = userRepository.countByUsername(signUpDTO.getUsername());
+        Long existingCount = userMapper.countByUsername(signUpDTO.getUsername());
         if (existingCount > 0) {
             response.put("success", false);
             response.put("message", "用户名已存在");
@@ -77,7 +77,8 @@ public class UserService {
         newUser.setPassword(signUpDTO.getPassword());
 
         try {
-            User savedUser = userRepository.save(newUser);
+            userMapper.insert(newUser);
+            User savedUser = newUser;
             response.put("success", true);
             response.put("message", "注册成功");
             response.put("user", savedUser);
@@ -151,7 +152,7 @@ public class UserService {
             return ResponseEntity.badRequest().body(response);
         }
 
-        User user = userRepository.findByUsername(username);
+        User user = userMapper.selectByUsername(username);
         if (user != null) {
             response.put("success", true);
             response.put("user", user);

@@ -2,7 +2,7 @@ package com.team9.fitness.service;
 
 import com.team9.fitness.entity.AlertMessage;
 import com.team9.fitness.entity.SensorData;
-import com.team9.fitness.repository.AlertMessageRepository;
+import com.team9.fitness.mapper.AlertMessageMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,14 +22,16 @@ public class AlertMessageService {
     private static final Logger log = LoggerFactory.getLogger(AlertMessageService.class);
 
     @Autowired
-    private AlertMessageRepository alertMessageRepository;
+    private AlertMessageMapper alertMessageMapper;
 
     /**
      * 创建警报信息
      */
     public AlertMessage createAlert(AlertMessage alertMessage) {
         log.info("创建警报: 级别={}, 标题={}", alertMessage.getLevel(), alertMessage.getTitle());
-        return alertMessageRepository.save(alertMessage);
+        alertMessage.setDefaultsIfNull();
+        alertMessageMapper.insert(alertMessage);
+        return alertMessage;
     }
 
     /**
@@ -62,7 +64,7 @@ public class AlertMessageService {
      */
     @Transactional(readOnly = true)
     public List<AlertMessage> getUnreadAlerts() {
-        return alertMessageRepository.findByIsReadFalseOrderByCreatedAtDesc();
+        return alertMessageMapper.selectByIsReadFalseOrderByCreatedAtDesc();
     }
 
     /**
@@ -70,7 +72,7 @@ public class AlertMessageService {
      */
     @Transactional(readOnly = true)
     public List<AlertMessage> getAlertsByTimeRange(LocalDateTime startTime, LocalDateTime endTime) {
-        return alertMessageRepository.findByCreatedAtBetweenOrderByCreatedAtDesc(startTime, endTime);
+        return alertMessageMapper.selectByCreatedAtBetweenOrderByCreatedAtDesc(startTime, endTime);
     }
 
     /**
@@ -78,14 +80,14 @@ public class AlertMessageService {
      */
     @Transactional(readOnly = true)
     public List<AlertMessage> getAlertsByLevel(AlertMessage.AlertLevel level) {
-        return alertMessageRepository.findByLevelOrderByCreatedAtDesc(level);
+        return alertMessageMapper.selectByLevelOrderByCreatedAtDesc(level.name());
     }
 
     /**
      * 标记警报为已读
      */
     public void markAsRead(Long alertId) {
-        alertMessageRepository.markAsRead(alertId);
+        alertMessageMapper.markAsRead(alertId);
         log.info("标记警报为已读: ID={}", alertId);
     }
 
@@ -93,7 +95,7 @@ public class AlertMessageService {
      * 标记所有警报为已读
      */
     public void markAllAsRead() {
-        alertMessageRepository.markAllAsRead();
+        alertMessageMapper.markAllAsRead();
         log.info("标记所有警报为已读");
     }
 
@@ -102,7 +104,7 @@ public class AlertMessageService {
      */
     @Transactional(readOnly = true)
     public long getUnreadAlertCount() {
-        return alertMessageRepository.countByIsReadFalse();
+        return alertMessageMapper.countByIsReadFalse();
     }
 
     /**
@@ -110,6 +112,6 @@ public class AlertMessageService {
      */
     public void cleanupOldAlerts(LocalDateTime beforeTime) {
         log.info("清理{}之前的警报", beforeTime);
-        alertMessageRepository.deleteByCreatedAtBefore(beforeTime);
+        alertMessageMapper.deleteByCreatedAtBefore(beforeTime);
     }
 }
