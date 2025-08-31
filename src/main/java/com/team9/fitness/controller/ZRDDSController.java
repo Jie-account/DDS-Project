@@ -1,7 +1,7 @@
 package com.team9.fitness.controller;
 
-import com.team9.fitness.service.ZRDDSService;
-import com.team9.fitness.service.DataListenerService;
+import com.team9.fitness.service.ZRDDSManagerService;
+import com.team9.fitness.service.ZRDDSDataExchangeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,52 +23,34 @@ public class ZRDDSController {
     private static final Logger log = LoggerFactory.getLogger(ZRDDSController.class);
 
     @Autowired
-    private ZRDDSService zrddsService;
+    private ZRDDSManagerService zrddsManagerService;
 
     @Autowired
-    private DataListenerService dataListenerService;
+    private ZRDDSDataExchangeService zrddsDataExchangeService;
 
     /**
-     * 获取ZRDDS服务状态
+     * 获取ZRDDS状态
      */
     @GetMapping("/status")
-    public ResponseEntity<Map<String, Object>> getStatus() {
-        Map<String, Object> status = new HashMap<>();
-        status.put("initialized", zrddsService.isInitialized());
-        status.put("dataListenerInitialized", dataListenerService.isZRDDSInitialized());
-        status.put("subscribedTopics", new java.util.HashSet<>(zrddsService.getSubscribedTopics()));
-
-        return ResponseEntity.ok(status);
-    }
-
-    /**
-     * 发布数据到指定主题
-     */
-    @PostMapping("/publish/{topicName}")
-    public ResponseEntity<Map<String, Object>> publishData(
-            @PathVariable String topicName,
-            @RequestBody Object data) {
+    public ResponseEntity<Map<String, Object>> getZRDDSStatus() {
+        Map<String, Object> response = new HashMap<>();
 
         try {
-            zrddsService.publishData(topicName, data);
+            boolean initialized = zrddsManagerService.isInitialized();
+            Set<String> subscribedTopics = zrddsManagerService.getSubscribedTopics();
+            int messageCount = zrddsDataExchangeService.getMessageCount();
 
-            Map<String, Object> response = new HashMap<>();
             response.put("success", true);
-            response.put("topic", topicName);
-            response.put("message", "数据发布成功");
+            response.put("initialized", initialized);
+            response.put("subscribedTopics", subscribedTopics);
+            response.put("messageCount", messageCount);
 
-            log.info("数据发布成功: topic={}, data={}", topicName, data);
             return ResponseEntity.ok(response);
-
         } catch (Exception e) {
-            log.error("数据发布失败: topic={}, data={}", topicName, data, e);
-
-            Map<String, Object> response = new HashMap<>();
+            log.error("获取ZRDDS状态失败", e);
             response.put("success", false);
-            response.put("topic", topicName);
-            response.put("error", e.getMessage());
-
-            return ResponseEntity.badRequest().body(response);
+            response.put("message", "获取状态失败：" + e.getMessage());
+            return ResponseEntity.ok(response);
         }
     }
 
@@ -77,155 +59,153 @@ public class ZRDDSController {
      */
     @PostMapping("/subscribe/{topicName}")
     public ResponseEntity<Map<String, Object>> subscribeTopic(@PathVariable String topicName) {
+        Map<String, Object> response = new HashMap<>();
+
         try {
-            // 这里需要传入一个DataListener，但为了简化API，我们使用默认的监听器
-            // 在实际应用中，可能需要更复杂的订阅逻辑
+            boolean success = zrddsDataExchangeService.subscribeTopic(topicName);
 
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", true);
-            response.put("topic", topicName);
-            response.put("message", "主题订阅成功");
+            response.put("success", success);
+            if (success) {
+                response.put("message", "成功订阅主题：" + topicName);
+            } else {
+                response.put("message", "订阅主题失败：" + topicName);
+            }
 
-            log.info("主题订阅成功: {}", topicName);
             return ResponseEntity.ok(response);
-
         } catch (Exception e) {
-            log.error("主题订阅失败: {}", topicName, e);
-
-            Map<String, Object> response = new HashMap<>();
+            log.error("订阅主题失败: {}", topicName, e);
             response.put("success", false);
-            response.put("topic", topicName);
-            response.put("error", e.getMessage());
-
-            return ResponseEntity.badRequest().body(response);
+            response.put("message", "订阅失败：" + e.getMessage());
+            return ResponseEntity.ok(response);
         }
     }
 
     /**
      * 取消订阅主题
      */
-    @DeleteMapping("/unsubscribe/{topicName}")
+    @PostMapping("/unsubscribe/{topicName}")
     public ResponseEntity<Map<String, Object>> unsubscribeTopic(@PathVariable String topicName) {
-        try {
-            zrddsService.unsubscribeTopic(topicName);
-
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", true);
-            response.put("topic", topicName);
-            response.put("message", "主题取消订阅成功");
-
-            log.info("主题取消订阅成功: {}", topicName);
-            return ResponseEntity.ok(response);
-
-        } catch (Exception e) {
-            log.error("主题取消订阅失败: {}", topicName, e);
-
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", false);
-            response.put("topic", topicName);
-            response.put("error", e.getMessage());
-
-            return ResponseEntity.badRequest().body(response);
-        }
-    }
-
-    /**
-     * 获取已订阅的主题列表
-     */
-    @GetMapping("/topics")
-    public ResponseEntity<Map<String, Object>> getSubscribedTopics() {
-        Set<String> topics = zrddsService.getSubscribedTopics();
-
         Map<String, Object> response = new HashMap<>();
-        response.put("success", true);
-        response.put("topics", topics);
-        response.put("count", topics.size());
 
-        return ResponseEntity.ok(response);
-    }
-
-    /**
-     * 发送控制命令
-     */
-    @PostMapping("/command")
-    public ResponseEntity<Map<String, Object>> sendCommand(@RequestBody Map<String, String> command) {
         try {
-            String commandText = command.get("command");
-            if (commandText == null || commandText.trim().isEmpty()) {
-                throw new IllegalArgumentException("命令不能为空");
+            boolean success = zrddsDataExchangeService.unsubscribeTopic(topicName);
+
+            response.put("success", success);
+            if (success) {
+                response.put("message", "成功取消订阅主题：" + topicName);
+            } else {
+                response.put("message", "取消订阅主题失败：" + topicName);
             }
 
-            // 发布控制命令到Control/Command主题
-            zrddsService.publishData("Control/Command", commandText);
-
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", true);
-            response.put("command", commandText);
-            response.put("message", "控制命令发送成功");
-
-            log.info("控制命令发送成功: {}", commandText);
             return ResponseEntity.ok(response);
-
         } catch (Exception e) {
-            log.error("控制命令发送失败: {}", command, e);
-
-            Map<String, Object> response = new HashMap<>();
+            log.error("取消订阅主题失败: {}", topicName, e);
             response.put("success", false);
-            response.put("command", command.get("command"));
-            response.put("error", e.getMessage());
-
-            return ResponseEntity.badRequest().body(response);
+            response.put("message", "取消订阅失败：" + e.getMessage());
+            return ResponseEntity.ok(response);
         }
     }
 
     /**
-     * 重新初始化ZRDDS服务
+     * 订阅所有主题
      */
-    @PostMapping("/reinitialize")
-    public ResponseEntity<Map<String, Object>> reinitialize() {
+    @PostMapping("/subscribe-all")
+    public ResponseEntity<Map<String, Object>> subscribeAllTopics() {
+        Map<String, Object> response = new HashMap<>();
+
         try {
-            // 注意：这个操作可能需要重启应用才能完全重新初始化
-            // 这里只是返回一个提示信息
+            zrddsDataExchangeService.subscribeAllTopics();
 
-            Map<String, Object> response = new HashMap<>();
             response.put("success", true);
-            response.put("message", "ZRDDS服务重新初始化请求已接收，可能需要重启应用");
-            response.put("warning", "完全重新初始化需要重启应用");
+            response.put("message", "成功订阅所有主题");
+            response.put("topics", zrddsDataExchangeService.getSubscribedTopics());
 
-            log.info("ZRDDS服务重新初始化请求已接收");
             return ResponseEntity.ok(response);
-
         } catch (Exception e) {
-            log.error("ZRDDS服务重新初始化失败", e);
-
-            Map<String, Object> response = new HashMap<>();
+            log.error("订阅所有主题失败", e);
             response.put("success", false);
-            response.put("error", e.getMessage());
-
-            return ResponseEntity.badRequest().body(response);
+            response.put("message", "订阅所有主题失败：" + e.getMessage());
+            return ResponseEntity.ok(response);
         }
     }
 
     /**
-     * 获取ZRDDS统计信息
+     * 发布测试数据
      */
-    @GetMapping("/stats")
-    public ResponseEntity<Map<String, Object>> getStats() {
-        Map<String, Object> stats = new HashMap<>();
+    @PostMapping("/publish-test")
+    public ResponseEntity<Map<String, Object>> publishTestData(@RequestBody Map<String, Object> request) {
+        Map<String, Object> response = new HashMap<>();
 
-        // 基本状态信息
-        stats.put("initialized", zrddsService.isInitialized());
-        stats.put("dataListenerInitialized", dataListenerService.isZRDDSInitialized());
+        try {
+            String topicType = (String) request.get("topicType");
+            String actionType = (String) request.get("actionType");
+            Long userId = ((Number) request.get("userId")).longValue();
+            String username = (String) request.get("username");
 
-        // 主题信息
-        Set<String> subscribedTopics = dataListenerService.getSubscribedTopics();
-        stats.put("subscribedTopics", subscribedTopics);
-        stats.put("topicCount", subscribedTopics.size());
+            boolean success = false;
 
-        // 统计数据
-        stats.put("temperatureAverage", dataListenerService.getAverageValue("temperature"));
-        stats.put("humidityAverage", dataListenerService.getAverageValue("humidity"));
+            switch (topicType) {
+                case "USER_ACTION":
+                    success = zrddsDataExchangeService.publishUserAction(actionType, userId, username, request);
+                    break;
+                case "EXERCISE_DATA":
+                    String exerciseType = (String) request.get("exerciseType");
+                    success = zrddsDataExchangeService.publishExerciseData(actionType, userId, exerciseType, request);
+                    break;
+                case "DIET_RECORD":
+                    String foodName = (String) request.get("foodName");
+                    success = zrddsDataExchangeService.publishDietRecord(actionType, userId, foodName, request);
+                    break;
+                case "COMMUNITY_ACTIVITY":
+                    Long postId = ((Number) request.get("postId")).longValue();
+                    success = zrddsDataExchangeService.publishCommunityActivity(actionType, userId, postId, request);
+                    break;
+                default:
+                    response.put("success", false);
+                    response.put("message", "未知的主题类型：" + topicType);
+                    return ResponseEntity.ok(response);
+            }
 
-        return ResponseEntity.ok(stats);
+            response.put("success", success);
+            if (success) {
+                response.put("message", "测试数据发布成功");
+            } else {
+                response.put("message", "测试数据发布失败");
+            }
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            log.error("发布测试数据失败", e);
+            response.put("success", false);
+            response.put("message", "发布测试数据失败：" + e.getMessage());
+            return ResponseEntity.ok(response);
+        }
+    }
+
+    /**
+     * 获取主题列表
+     */
+    @GetMapping("/topics")
+    public ResponseEntity<Map<String, Object>> getTopics() {
+        Map<String, Object> response = new HashMap<>();
+
+        try {
+            Map<String, String> topics = new HashMap<>();
+            topics.put("USER_ACTION", ZRDDSDataExchangeService.TOPIC_USER_ACTION);
+            topics.put("EXERCISE_DATA", ZRDDSDataExchangeService.TOPIC_EXERCISE_DATA);
+            topics.put("DIET_RECORD", ZRDDSDataExchangeService.TOPIC_DIET_RECORD);
+            topics.put("COMMUNITY_ACTIVITY", ZRDDSDataExchangeService.TOPIC_COMMUNITY_ACTIVITY);
+
+            response.put("success", true);
+            response.put("topics", topics);
+            response.put("subscribedTopics", zrddsDataExchangeService.getSubscribedTopics());
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            log.error("获取主题列表失败", e);
+            response.put("success", false);
+            response.put("message", "获取主题列表失败：" + e.getMessage());
+            return ResponseEntity.ok(response);
+        }
     }
 }

@@ -37,16 +37,16 @@ mybatis:
 # ZRDDS配置
 zrdds:
   domain-id: 0
-  participant-name: FitnessParticipant
-  qos-profile: ZRDDS_QOS_PROFILES.xml
+  participant-id: 1
+  qos-profile: ZRDDS_PROFILE_1
 
 # 传感器配置
 sensor:
   temperature:
-    interval: 2000  # 温度传感器数据发布间隔(毫秒) - 2秒
+    interval: 20000000000000000  # 温度传感器数据发布间隔(毫秒)
     threshold: 30.0  # 温度阈值
   humidity:
-    interval: 2000  # 湿度传感器数据发布间隔(毫秒) - 2秒
+    interval: 2000000000000000  # 湿度传感器数据发布间隔(毫秒)
     threshold: 80.0  # 湿度阈值
 
 # 实时警报配置
@@ -67,3 +67,8 @@ logging:
     com.zrdds: INFO
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: log/fitness.log
+    max-size: 10MB
+    max-history: 30
