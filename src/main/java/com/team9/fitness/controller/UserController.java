@@ -32,92 +32,72 @@ public class UserController {
     private ZRDDSDataExchangeService zrddsDataExchangeService;
 
     /**
-     * 用户登录
+     * 用户登录（异步回调版本）
      */
     @PostMapping("/signIn")
-    public ResponseEntity<Map<String, Object>> signIn(@RequestBody SignInDTO signInDTO) {
+    public java.util.concurrent.CompletableFuture<ResponseEntity<Map<String, Object>>> signIn(
+            @RequestBody SignInDTO signInDTO) {
         log.info("收到登录请求: username={}", signInDTO != null ? signInDTO.getUsername() : "null");
-        Map<String, Object> response = new HashMap<>();
+
+        java.util.concurrent.CompletableFuture<ResponseEntity<Map<String, Object>>> future = new java.util.concurrent.CompletableFuture<>();
 
         try {
-            // 通过ZRDDS发布登录数据，让ZRDDS执行核心业务逻辑
+            // 通过ZRDDS异步发布登录数据，让ZRDDS执行核心业务逻辑
             Map<String, Object> additionalData = new HashMap<>();
             additionalData.put("password", signInDTO.getPassword());
             additionalData.put("loginTime", java.time.LocalDateTime.now().toString());
             additionalData.put("ipAddress", "127.0.0.1"); // 实际项目中应该获取真实IP
 
-            boolean published = zrddsDataExchangeService.publishUserAction("LOGIN", null, signInDTO.getUsername(),
-                    additionalData);
+            zrddsDataExchangeService.publishUserActionAsync("LOGIN", null, signInDTO.getUsername(),
+                    additionalData, result -> {
+                        // 异步回调处理结果
+                        future.complete(ResponseEntity.ok(result));
+                    });
 
-            if (published) {
-                // 等待ZRDDS处理完成，然后返回结果
-                int maxWaitTime = 5000; // 最大等待5秒
-                int waitInterval = 100; // 每100ms检查一次
-                int totalWaitTime = 0;
-
-                while (totalWaitTime < maxWaitTime) {
-                    if (zrddsDataExchangeService.hasProcessingResult("LOGIN", signInDTO.getUsername())) {
-                        Object result = zrddsDataExchangeService.getProcessingResult("LOGIN", signInDTO.getUsername());
-                        if (result instanceof Map) {
-                            return ResponseEntity.ok((Map<String, Object>) result);
-                        }
-                    }
-                    Thread.sleep(waitInterval);
-                    totalWaitTime += waitInterval;
-                }
-
-                // 超时，返回处理中状态
-                response.put("success", true);
-                response.put("message", "登录请求已提交，正在处理中");
-                return ResponseEntity.ok(response);
-            } else {
-                response.put("success", false);
-                response.put("message", "登录请求提交失败");
-                return ResponseEntity.ok(response);
-            }
         } catch (Exception e) {
             log.error("登录处理异常", e);
-            response.put("success", false);
-            response.put("message", "登录处理失败: " + e.getMessage());
-            return ResponseEntity.ok(response);
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("message", "登录处理失败: " + e.getMessage());
+            future.complete(ResponseEntity.ok(errorResponse));
         }
+
+        return future;
     }
 
     /**
-     * 用户注册
+     * 用户注册（异步回调版本）
      */
     @PostMapping("/signUp")
-    public ResponseEntity<Map<String, Object>> signUp(@RequestBody SignUpDTO signUpDTO) {
+    public java.util.concurrent.CompletableFuture<ResponseEntity<Map<String, Object>>> signUp(
+            @RequestBody SignUpDTO signUpDTO) {
         log.info("收到注册请求: username={}", signUpDTO != null ? signUpDTO.getUsername() : "null");
-        Map<String, Object> response = new HashMap<>();
+
+        java.util.concurrent.CompletableFuture<ResponseEntity<Map<String, Object>>> future = new java.util.concurrent.CompletableFuture<>();
 
         try {
-            // 通过ZRDDS发布注册数据，让ZRDDS执行核心业务逻辑
+            // 通过ZRDDS异步发布注册数据，让ZRDDS执行核心业务逻辑
             Map<String, Object> additionalData = new HashMap<>();
             additionalData.put("password", signUpDTO.getPassword());
             additionalData.put("confirmPassword", signUpDTO.getConfirmPassword());
             additionalData.put("registerTime", java.time.LocalDateTime.now().toString());
             additionalData.put("ipAddress", "127.0.0.1"); // 实际项目中应该获取真实IP
 
-            boolean published = zrddsDataExchangeService.publishUserAction("REGISTER", null, signUpDTO.getUsername(),
-                    additionalData);
+            zrddsDataExchangeService.publishUserActionAsync("REGISTER", null, signUpDTO.getUsername(),
+                    additionalData, result -> {
+                        // 异步回调处理结果
+                        future.complete(ResponseEntity.ok(result));
+                    });
 
-            if (published) {
-                // 等待ZRDDS处理完成，然后返回结果
-                response.put("success", true);
-                response.put("message", "注册请求已提交，正在处理中");
-                return ResponseEntity.ok(response);
-            } else {
-                response.put("success", false);
-                response.put("message", "注册请求提交失败");
-                return ResponseEntity.ok(response);
-            }
         } catch (Exception e) {
             log.error("注册处理异常", e);
-            response.put("success", false);
-            response.put("message", "注册处理失败: " + e.getMessage());
-            return ResponseEntity.ok(response);
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("message", "注册处理失败: " + e.getMessage());
+            future.complete(ResponseEntity.ok(errorResponse));
         }
+
+        return future;
     }
 
     /**

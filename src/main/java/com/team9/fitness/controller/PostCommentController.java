@@ -27,62 +27,37 @@ public class PostCommentController {
     private ZRDDSDataExchangeService zrddsDataExchangeService;
 
     /**
-     * 创建评论
+     * 创建评论（异步回调版本）
      */
     @PostMapping
-    public ResponseEntity<Map<String, Object>> createComment(@RequestBody PostComment comment) {
-        Map<String, Object> response = new HashMap<>();
+    public java.util.concurrent.CompletableFuture<ResponseEntity<Map<String, Object>>> createComment(
+            @RequestBody PostComment comment) {
+        java.util.concurrent.CompletableFuture<ResponseEntity<Map<String, Object>>> future = new java.util.concurrent.CompletableFuture<>();
 
         try {
             log.info("收到创建评论请求: userId={}, postId={}", comment.getUserId(), comment.getPostId());
 
-            // 通过ZRDDS发布评论数据，让ZRDDS执行核心业务逻辑
+            // 通过ZRDDS异步发布评论数据，让ZRDDS执行核心业务逻辑
             Map<String, Object> additionalData = new HashMap<>();
             additionalData.put("postId", comment.getPostId());
             additionalData.put("content", comment.getContent());
             additionalData.put("createTime", java.time.LocalDateTime.now().toString());
 
-            boolean published = zrddsDataExchangeService.publishCommunityActivity("ADD_COMMENT",
-                    comment.getUserId(), comment.getPostId(), additionalData);
+            zrddsDataExchangeService.publishCommunityActivityAsync("ADD_COMMENT",
+                    comment.getUserId(), comment.getPostId(), additionalData, result -> {
+                        // 异步回调处理结果
+                        future.complete(ResponseEntity.ok(result));
+                    });
 
-            if (published) {
-                // 等待ZRDDS处理完成，然后返回结果
-                int maxWaitTime = 5000; // 最大等待5秒
-                int waitInterval = 100; // 每100ms检查一次
-                int totalWaitTime = 0;
-
-                while (totalWaitTime < maxWaitTime) {
-                    if (zrddsDataExchangeService.hasProcessingResult("ADD_COMMENT", comment.getUserId().toString())) {
-                        Object result = zrddsDataExchangeService.getProcessingResult("ADD_COMMENT",
-                                comment.getUserId().toString());
-                        if (result instanceof Map) {
-                            return ResponseEntity.ok((Map<String, Object>) result);
-                        }
-                    }
-                    try {
-                        Thread.sleep(waitInterval);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        break;
-                    }
-                    totalWaitTime += waitInterval;
-                }
-
-                // 超时，返回处理中状态
-                response.put("success", true);
-                response.put("message", "评论创建请求已提交，正在处理中");
-                return ResponseEntity.ok(response);
-            } else {
-                response.put("success", false);
-                response.put("message", "评论创建请求提交失败");
-                return ResponseEntity.ok(response);
-            }
         } catch (Exception e) {
             log.error("创建评论失败", e);
-            response.put("success", false);
-            response.put("message", "创建失败：" + e.getMessage());
-            return ResponseEntity.ok(response);
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("message", "创建失败：" + e.getMessage());
+            future.complete(ResponseEntity.ok(errorResponse));
         }
+
+        return future;
     }
 
     /**

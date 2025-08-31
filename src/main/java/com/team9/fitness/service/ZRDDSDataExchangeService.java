@@ -45,6 +45,9 @@ public class ZRDDSDataExchangeService implements DataReceivedCallback {
     @Autowired
     private ZRDDSManagerService zrddsManagerService;
 
+    @Autowired
+    private CallbackRegistryService callbackRegistryService;
+
     /**
      * 初始化时设置回调
      */
@@ -93,6 +96,66 @@ public class ZRDDSDataExchangeService implements DataReceivedCallback {
     }
 
     /**
+     * 异步发布用户行为数据（支持回调）
+     */
+    public void publishUserActionAsync(String actionType, Long userId, String username,
+            Map<String, Object> additionalData, java.util.function.Consumer<Map<String, Object>> callback) {
+        try {
+            int messageId = messageCounter.incrementAndGet();
+            Map<String, Object> data = new HashMap<>();
+            data.put("messageId", messageId);
+            data.put("timestamp", LocalDateTime.now().toString());
+            data.put("actionType", actionType);
+            data.put("userId", userId);
+            data.put("username", username);
+            data.put("source", "FitnessSystem");
+
+            if (additionalData != null) {
+                data.putAll(additionalData);
+            }
+
+            // 注册回调
+            callbackRegistryService.registerCallback(String.valueOf(messageId), callback, 30); // 30秒超时
+
+            // 异步发布数据
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try {
+                    String jsonData = objectMapper.writeValueAsString(data);
+                    boolean success = zrddsManagerService.publishData(TOPIC_USER_ACTION, jsonData);
+
+                    if (success) {
+                        log.info("用户行为数据异步发布成功: actionType={}, userId={}, username={}, messageId={}",
+                                actionType, userId, username, messageId);
+                        // 存储消息ID，用于后续获取结果
+                        lastMessageIds.put(actionType + "_" + username, String.valueOf(messageId));
+                    } else {
+                        // 发布失败，执行错误回调
+                        Map<String, Object> errorResult = new HashMap<>();
+                        errorResult.put("success", false);
+                        errorResult.put("message", "数据发布失败");
+                        callbackRegistryService.executeCallback(String.valueOf(messageId), errorResult);
+                    }
+                } catch (Exception e) {
+                    log.error("异步发布用户行为数据失败: actionType={}, userId={}", actionType, userId, e);
+                    // 执行错误回调
+                    Map<String, Object> errorResult = new HashMap<>();
+                    errorResult.put("success", false);
+                    errorResult.put("message", "数据发布异常: " + e.getMessage());
+                    callbackRegistryService.executeCallback(String.valueOf(messageId), errorResult);
+                }
+            });
+
+        } catch (Exception e) {
+            log.error("准备异步发布用户行为数据失败: actionType={}, userId={}", actionType, userId, e);
+            // 执行错误回调
+            Map<String, Object> errorResult = new HashMap<>();
+            errorResult.put("success", false);
+            errorResult.put("message", "准备发布数据失败: " + e.getMessage());
+            callback.accept(errorResult);
+        }
+    }
+
+    /**
      * 发布运动数据
      */
     public boolean publishExerciseData(String actionType, Long userId, String exerciseType,
@@ -130,6 +193,72 @@ public class ZRDDSDataExchangeService implements DataReceivedCallback {
         } catch (Exception e) {
             log.error("发布运动数据失败: actionType={}, userId={}, exerciseType={}", actionType, userId, exerciseType, e);
             return false;
+        }
+    }
+
+    /**
+     * 异步发布运动数据（支持回调）
+     */
+    public void publishExerciseDataAsync(String actionType, Long userId, String exerciseType,
+            Map<String, Object> exerciseData, java.util.function.Consumer<Map<String, Object>> callback) {
+        try {
+            int messageId = messageCounter.incrementAndGet();
+            Map<String, Object> data = new HashMap<>();
+            data.put("messageId", messageId);
+            data.put("timestamp", LocalDateTime.now().toString());
+            data.put("actionType", actionType);
+            data.put("userId", userId);
+            data.put("exerciseType", exerciseType);
+            data.put("source", "FitnessSystem");
+
+            if (exerciseData != null) {
+                data.putAll(exerciseData);
+            }
+
+            // 注册回调
+            callbackRegistryService.registerCallback(String.valueOf(messageId), callback, 30); // 30秒超时
+
+            // 异步发布数据
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try {
+                    String jsonData = objectMapper.writeValueAsString(data);
+                    boolean success = zrddsManagerService.publishData(TOPIC_EXERCISE_DATA, jsonData);
+
+                    if (success) {
+                        log.info("运动数据异步发布成功: actionType={}, userId={}, exerciseType={}, messageId={}",
+                                actionType, userId, exerciseType, messageId);
+                        // 存储消息ID，用于后续获取结果
+                        if (userId != null) {
+                            lastMessageIds.put(actionType + "_" + userId, String.valueOf(messageId));
+                        } else if (exerciseData != null && exerciseData.get("recordId") != null) {
+                            lastMessageIds.put(actionType + "_" + exerciseData.get("recordId"),
+                                    String.valueOf(messageId));
+                        }
+                    } else {
+                        // 发布失败，执行错误回调
+                        Map<String, Object> errorResult = new HashMap<>();
+                        errorResult.put("success", false);
+                        errorResult.put("message", "运动数据发布失败");
+                        callbackRegistryService.executeCallback(String.valueOf(messageId), errorResult);
+                    }
+                } catch (Exception e) {
+                    log.error("异步发布运动数据失败: actionType={}, userId={}, exerciseType={}", actionType, userId, exerciseType,
+                            e);
+                    // 执行错误回调
+                    Map<String, Object> errorResult = new HashMap<>();
+                    errorResult.put("success", false);
+                    errorResult.put("message", "运动数据发布异常: " + e.getMessage());
+                    callbackRegistryService.executeCallback(String.valueOf(messageId), errorResult);
+                }
+            });
+
+        } catch (Exception e) {
+            log.error("准备异步发布运动数据失败: actionType={}, userId={}, exerciseType={}", actionType, userId, exerciseType, e);
+            // 执行错误回调
+            Map<String, Object> errorResult = new HashMap<>();
+            errorResult.put("success", false);
+            errorResult.put("message", "准备发布运动数据失败: " + e.getMessage());
+            callback.accept(errorResult);
         }
     }
 
@@ -198,6 +327,66 @@ public class ZRDDSDataExchangeService implements DataReceivedCallback {
         } catch (Exception e) {
             log.error("发布社区活动数据失败: actionType={}, userId={}, postId={}", actionType, userId, postId, e);
             return false;
+        }
+    }
+
+    /**
+     * 异步发布社区活动数据（支持回调）
+     */
+    public void publishCommunityActivityAsync(String actionType, Long userId, Long postId,
+            Map<String, Object> communityData, java.util.function.Consumer<Map<String, Object>> callback) {
+        try {
+            int messageId = messageCounter.incrementAndGet();
+            Map<String, Object> data = new HashMap<>();
+            data.put("messageId", messageId);
+            data.put("timestamp", LocalDateTime.now().toString());
+            data.put("actionType", actionType);
+            data.put("userId", userId);
+            data.put("postId", postId);
+            data.put("source", "FitnessSystem");
+
+            if (communityData != null) {
+                data.putAll(communityData);
+            }
+
+            // 注册回调
+            callbackRegistryService.registerCallback(String.valueOf(messageId), callback, 30); // 30秒超时
+
+            // 异步发布数据
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try {
+                    String jsonData = objectMapper.writeValueAsString(data);
+                    boolean success = zrddsManagerService.publishData(TOPIC_COMMUNITY_ACTIVITY, jsonData);
+
+                    if (success) {
+                        log.info("社区活动数据异步发布成功: actionType={}, userId={}, postId={}, messageId={}",
+                                actionType, userId, postId, messageId);
+                        // 存储消息ID，用于后续获取结果
+                        lastMessageIds.put(actionType + "_" + userId, String.valueOf(messageId));
+                    } else {
+                        // 发布失败，执行错误回调
+                        Map<String, Object> errorResult = new HashMap<>();
+                        errorResult.put("success", false);
+                        errorResult.put("message", "社区活动数据发布失败");
+                        callbackRegistryService.executeCallback(String.valueOf(messageId), errorResult);
+                    }
+                } catch (Exception e) {
+                    log.error("异步发布社区活动数据失败: actionType={}, userId={}, postId={}", actionType, userId, postId, e);
+                    // 执行错误回调
+                    Map<String, Object> errorResult = new HashMap<>();
+                    errorResult.put("success", false);
+                    errorResult.put("message", "社区活动数据发布异常: " + e.getMessage());
+                    callbackRegistryService.executeCallback(String.valueOf(messageId), errorResult);
+                }
+            });
+
+        } catch (Exception e) {
+            log.error("准备异步发布社区活动数据失败: actionType={}, userId={}, postId={}", actionType, userId, postId, e);
+            // 执行错误回调
+            Map<String, Object> errorResult = new HashMap<>();
+            errorResult.put("success", false);
+            errorResult.put("message", "准备发布社区活动数据失败: " + e.getMessage());
+            callback.accept(errorResult);
         }
     }
 

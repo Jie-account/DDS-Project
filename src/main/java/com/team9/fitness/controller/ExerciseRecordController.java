@@ -39,95 +39,74 @@ public class ExerciseRecordController {
     private ZRDDSDataExchangeService zrddsDataExchangeService;
 
     /**
-     * 开始运动
+     * 开始运动（异步回调版本）
      */
     @PostMapping("/start")
-    public ResponseEntity<Map<String, Object>> startExercise(@RequestBody ExerciseRecord exerciseRecord) {
-        Map<String, Object> response = new HashMap<>();
+    public java.util.concurrent.CompletableFuture<ResponseEntity<Map<String, Object>>> startExercise(
+            @RequestBody ExerciseRecord exerciseRecord) {
+        java.util.concurrent.CompletableFuture<ResponseEntity<Map<String, Object>>> future = new java.util.concurrent.CompletableFuture<>();
 
         try {
             // 验证必要字段
             if (exerciseRecord.getUserId() == null) {
+                Map<String, Object> response = new HashMap<>();
                 response.put("success", false);
                 response.put("message", "用户ID不能为空");
-                return ResponseEntity.ok(response);
+                future.complete(ResponseEntity.ok(response));
+                return future;
             }
 
             if (exerciseRecord.getExerciseId() == null) {
+                Map<String, Object> response = new HashMap<>();
                 response.put("success", false);
                 response.put("message", "运动ID不能为空");
-                return ResponseEntity.ok(response);
+                future.complete(ResponseEntity.ok(response));
+                return future;
             }
 
             log.info("开始运动: userId={}, exerciseId={}",
                     exerciseRecord.getUserId(), exerciseRecord.getExerciseId());
 
-            // 通过ZRDDS发布开始运动数据，让ZRDDS执行核心业务逻辑
+            // 通过ZRDDS异步发布开始运动数据，让ZRDDS执行核心业务逻辑
             Map<String, Object> additionalData = new HashMap<>();
             additionalData.put("exerciseId", exerciseRecord.getExerciseId());
             additionalData.put("startTime", java.time.LocalDateTime.now().toString());
 
-            boolean published = zrddsDataExchangeService.publishExerciseData("START_EXERCISE",
-                    exerciseRecord.getUserId(), "运动开始", additionalData);
+            zrddsDataExchangeService.publishExerciseDataAsync("START_EXERCISE",
+                    exerciseRecord.getUserId(), "运动开始", additionalData, result -> {
+                        // 异步回调处理结果
+                        future.complete(ResponseEntity.ok(result));
+                    });
 
-            if (published) {
-                // 等待ZRDDS处理完成，然后返回结果
-                int maxWaitTime = 5000; // 最大等待5秒
-                int waitInterval = 100; // 每100ms检查一次
-                int totalWaitTime = 0;
-
-                while (totalWaitTime < maxWaitTime) {
-                    if (zrddsDataExchangeService.hasExerciseProcessingResult("START_EXERCISE",
-                            exerciseRecord.getUserId().toString())) {
-                        Object result = zrddsDataExchangeService.getExerciseProcessingResult("START_EXERCISE",
-                                exerciseRecord.getUserId().toString());
-                        if (result instanceof Map) {
-                            return ResponseEntity.ok((Map<String, Object>) result);
-                        }
-                    }
-                    try {
-                        Thread.sleep(waitInterval);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        break;
-                    }
-                    totalWaitTime += waitInterval;
-                }
-
-                // 超时，返回处理中状态
-                response.put("success", true);
-                response.put("message", "开始运动请求已提交，正在处理中");
-                return ResponseEntity.ok(response);
-            } else {
-                response.put("success", false);
-                response.put("message", "开始运动请求提交失败");
-                return ResponseEntity.ok(response);
-            }
         } catch (Exception e) {
             log.error("开始运动失败", e);
-            response.put("success", false);
-            response.put("message", "开始失败：" + e.getMessage());
-            return ResponseEntity.ok(response);
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("message", "开始失败：" + e.getMessage());
+            future.complete(ResponseEntity.ok(errorResponse));
         }
+
+        return future;
     }
 
     /**
-     * 结束运动
+     * 结束运动（异步回调版本）
      */
     @PostMapping("/{recordId}/end")
-    public ResponseEntity<Map<String, Object>> endExercise(
+    public java.util.concurrent.CompletableFuture<ResponseEntity<Map<String, Object>>> endExercise(
             @PathVariable Long recordId,
             @RequestParam(required = false) Double avgHeartRate,
             @RequestParam(required = false) Double maxHeartRate,
             @RequestParam(required = false) Double avgSpeed,
             @RequestParam(required = false) Double maxSpeed) {
-        Map<String, Object> response = new HashMap<>();
+
+        java.util.concurrent.CompletableFuture<ResponseEntity<Map<String, Object>>> future = new java.util.concurrent.CompletableFuture<>();
 
         try {
             log.info("结束运动: recordId={}, avgHeartRate={}, maxHeartRate={}, avgSpeed={}, maxSpeed={}",
                     recordId, avgHeartRate, maxHeartRate, avgSpeed, maxSpeed);
 
-            // 通过ZRDDS发布结束运动数据，让ZRDDS执行核心业务逻辑
+            // 通过ZRDDS异步发布结束运动数据，让ZRDDS执行核心业务逻辑
             Map<String, Object> additionalData = new HashMap<>();
             additionalData.put("recordId", recordId);
             additionalData.put("avgHeartRate", avgHeartRate);
@@ -136,47 +115,21 @@ public class ExerciseRecordController {
             additionalData.put("maxSpeed", maxSpeed);
             additionalData.put("endTime", java.time.LocalDateTime.now().toString());
 
-            boolean published = zrddsDataExchangeService.publishExerciseData("END_EXERCISE",
-                    null, "运动结束", additionalData);
+            zrddsDataExchangeService.publishExerciseDataAsync("END_EXERCISE",
+                    null, "运动结束", additionalData, result -> {
+                        // 异步回调处理结果
+                        future.complete(ResponseEntity.ok(result));
+                    });
 
-            if (published) {
-                // 等待ZRDDS处理完成，然后返回结果
-                int maxWaitTime = 5000; // 最大等待5秒
-                int waitInterval = 100; // 每100ms检查一次
-                int totalWaitTime = 0;
-
-                while (totalWaitTime < maxWaitTime) {
-                    if (zrddsDataExchangeService.hasExerciseProcessingResult("END_EXERCISE", recordId.toString())) {
-                        Object result = zrddsDataExchangeService.getExerciseProcessingResult("END_EXERCISE",
-                                recordId.toString());
-                        if (result instanceof Map) {
-                            return ResponseEntity.ok((Map<String, Object>) result);
-                        }
-                    }
-                    try {
-                        Thread.sleep(waitInterval);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        break;
-                    }
-                    totalWaitTime += waitInterval;
-                }
-
-                // 超时，返回处理中状态
-                response.put("success", true);
-                response.put("message", "结束运动请求已提交，正在处理中");
-                return ResponseEntity.ok(response);
-            } else {
-                response.put("success", false);
-                response.put("message", "结束运动请求提交失败");
-                return ResponseEntity.ok(response);
-            }
         } catch (Exception e) {
             log.error("结束运动失败", e);
-            response.put("success", false);
-            response.put("message", "结束失败：" + e.getMessage());
-            return ResponseEntity.ok(response);
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("success", false);
+            errorResponse.put("message", "结束失败：" + e.getMessage());
+            future.complete(ResponseEntity.ok(errorResponse));
         }
+
+        return future;
     }
 
     /**

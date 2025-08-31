@@ -2,6 +2,7 @@ package com.team9.fitness.controller;
 
 import com.team9.fitness.service.ZRDDSManagerService;
 import com.team9.fitness.service.ZRDDSDataExchangeService;
+import com.team9.fitness.service.CallbackRegistryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,9 @@ public class ZRDDSController {
     @Autowired
     private ZRDDSDataExchangeService zrddsDataExchangeService;
 
+    @Autowired
+    private CallbackRegistryService callbackRegistryService;
+
     /**
      * 获取ZRDDS状态
      */
@@ -50,6 +54,37 @@ public class ZRDDSController {
             log.error("获取ZRDDS状态失败", e);
             response.put("success", false);
             response.put("message", "获取状态失败：" + e.getMessage());
+            return ResponseEntity.ok(response);
+        }
+    }
+
+    /**
+     * 获取回调注册服务状态
+     */
+    @GetMapping("/callback-status")
+    public ResponseEntity<Map<String, Object>> getCallbackStatus() {
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", true);
+        response.put("callbackCount", callbackRegistryService.getCallbackCount());
+        response.put("message", "回调注册服务状态正常");
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 清理所有回调
+     */
+    @PostMapping("/clear-callbacks")
+    public ResponseEntity<Map<String, Object>> clearCallbacks() {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            callbackRegistryService.clearAllCallbacks();
+            response.put("success", true);
+            response.put("message", "所有回调已清理");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            log.error("清理回调失败", e);
+            response.put("success", false);
+            response.put("message", "清理回调失败: " + e.getMessage());
             return ResponseEntity.ok(response);
         }
     }

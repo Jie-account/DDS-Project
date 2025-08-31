@@ -68,6 +68,9 @@ public class ZRDDSDataListener {
     @Autowired
     private PostCommentMapper postCommentMapper;
 
+    @Autowired
+    private CallbackRegistryService callbackRegistryService;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     // 存储ZRDDS处理结果的Map，用于异步返回结果
@@ -239,7 +242,10 @@ public class ZRDDSDataListener {
                 Map<String, Object> result = new HashMap<>();
                 result.put("success", false);
                 result.put("message", "登录参数验证失败");
+
+                // 同时支持旧的处理方式和新的回调方式
                 processingResults.put(messageId, result);
+                callbackRegistryService.executeCallback(messageId, result);
                 return;
             }
 
@@ -252,13 +258,19 @@ public class ZRDDSDataListener {
                 result.put("success", true);
                 result.put("message", "登录成功");
                 result.put("user", user);
+
+                // 同时支持旧的处理方式和新的回调方式
                 processingResults.put(messageId, result);
+                callbackRegistryService.executeCallback(messageId, result);
             } else {
                 log.warn("用户名或密码错误: username={}", username);
                 Map<String, Object> result = new HashMap<>();
                 result.put("success", false);
                 result.put("message", "用户名或密码错误");
+
+                // 同时支持旧的处理方式和新的回调方式
                 processingResults.put(messageId, result);
+                callbackRegistryService.executeCallback(messageId, result);
             }
         } catch (Exception e) {
             log.error("处理用户登录失败", e);
@@ -266,7 +278,10 @@ public class ZRDDSDataListener {
             Map<String, Object> result = new HashMap<>();
             result.put("success", false);
             result.put("message", "登录处理失败: " + e.getMessage());
+
+            // 同时支持旧的处理方式和新的回调方式
             processingResults.put(messageId, result);
+            callbackRegistryService.executeCallback(messageId, result);
         }
     }
 
@@ -382,7 +397,10 @@ public class ZRDDSDataListener {
                 Map<String, Object> result = new HashMap<>();
                 result.put("success", false);
                 result.put("message", "运动信息不存在");
+
+                // 同时支持旧的处理方式和新的回调方式
                 processingResults.put(messageId, result);
+                callbackRegistryService.executeCallback(messageId, result);
                 return;
             }
 
@@ -393,7 +411,10 @@ public class ZRDDSDataListener {
                 Map<String, Object> result = new HashMap<>();
                 result.put("success", false);
                 result.put("message", "用户已有进行中的运动");
+
+                // 同时支持旧的处理方式和新的回调方式
                 processingResults.put(messageId, result);
+                callbackRegistryService.executeCallback(messageId, result);
                 return;
             }
 
@@ -412,14 +433,20 @@ public class ZRDDSDataListener {
             result.put("success", true);
             result.put("message", "运动开始成功");
             result.put("data", exerciseRecord);
+
+            // 同时支持旧的处理方式和新的回调方式
             processingResults.put(messageId, result);
+            callbackRegistryService.executeCallback(messageId, result);
         } catch (Exception e) {
             log.error("处理开始运动失败", e);
             String messageId = exerciseData.get("messageId").toString();
             Map<String, Object> result = new HashMap<>();
             result.put("success", false);
             result.put("message", "开始运动失败: " + e.getMessage());
+
+            // 同时支持旧的处理方式和新的回调方式
             processingResults.put(messageId, result);
+            callbackRegistryService.executeCallback(messageId, result);
         }
     }
 
@@ -441,7 +468,10 @@ public class ZRDDSDataListener {
                 Map<String, Object> result = new HashMap<>();
                 result.put("success", false);
                 result.put("message", "运动记录不存在");
+
+                // 同时支持旧的处理方式和新的回调方式
                 processingResults.put(messageId, result);
+                callbackRegistryService.executeCallback(messageId, result);
                 return;
             }
 
@@ -450,7 +480,10 @@ public class ZRDDSDataListener {
                 Map<String, Object> result = new HashMap<>();
                 result.put("success", false);
                 result.put("message", "运动记录状态不正确");
+
+                // 同时支持旧的处理方式和新的回调方式
                 processingResults.put(messageId, result);
+                callbackRegistryService.executeCallback(messageId, result);
                 return;
             }
 
@@ -471,7 +504,10 @@ public class ZRDDSDataListener {
                 Map<String, Object> result = new HashMap<>();
                 result.put("success", false);
                 result.put("message", "更新运动记录失败");
+
+                // 同时支持旧的处理方式和新的回调方式
                 processingResults.put(messageId, result);
+                callbackRegistryService.executeCallback(messageId, result);
                 return;
             }
 
@@ -481,14 +517,20 @@ public class ZRDDSDataListener {
             result.put("success", true);
             result.put("message", "运动结束成功");
             result.put("data", record);
+
+            // 同时支持旧的处理方式和新的回调方式
             processingResults.put(messageId, result);
+            callbackRegistryService.executeCallback(messageId, result);
         } catch (Exception e) {
             log.error("处理结束运动失败", e);
             String messageId = exerciseData.get("messageId").toString();
             Map<String, Object> result = new HashMap<>();
             result.put("success", false);
             result.put("message", "结束运动失败: " + e.getMessage());
+
+            // 同时支持旧的处理方式和新的回调方式
             processingResults.put(messageId, result);
+            callbackRegistryService.executeCallback(messageId, result);
         }
     }
 
@@ -619,14 +661,20 @@ public class ZRDDSDataListener {
             result.put("success", true);
             result.put("message", "评论创建成功");
             result.put("data", comment);
+
+            // 同时支持旧的处理方式和新的回调方式
             processingResults.put(messageId, result);
+            callbackRegistryService.executeCallback(messageId, result);
         } catch (Exception e) {
             log.error("处理添加评论失败", e);
             String messageId = communityData.get("messageId").toString();
             Map<String, Object> result = new HashMap<>();
             result.put("success", false);
             result.put("message", "评论创建失败: " + e.getMessage());
+
+            // 同时支持旧的处理方式和新的回调方式
             processingResults.put(messageId, result);
+            callbackRegistryService.executeCallback(messageId, result);
         }
     }
 
