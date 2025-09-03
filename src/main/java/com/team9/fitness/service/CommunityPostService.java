@@ -13,7 +13,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 社区帖子服务
+ * 社区帖子服务类
+ * 
+ * 提供社区帖子相关的业务逻辑：
+ * - 帖子管理：创建、更新、删除帖子
+ * - 查询功能：支持按用户、ID查询，支持排序
+ * - 统计功能：统计帖子的点赞、喜欢、评论数量
+ * - 状态管理：支持用户点赞、喜欢状态查询
  */
 @Service
 @Transactional
@@ -29,6 +35,8 @@ public class CommunityPostService {
     public CommunityPost createPost(CommunityPost post) {
         log.info("创建社区帖子: userId={}, title={}", post.getUserId(), post.getTitle());
 
+        // 初始化统计字段
+        post.initializeCounts();
         post.setCreatedAtIfNull();
         post.setUpdatedAtIfNull();
 
@@ -39,27 +47,27 @@ public class CommunityPostService {
     }
 
     /**
-     * 获取所有帖子（按创建时间倒序）
+     * 获取所有帖子（按创建时间倒序，包含统计信息）
      */
-    public List<CommunityPost> getAllPosts() {
-        log.info("获取所有社区帖子");
-        return communityPostMapper.selectAllOrderByCreatedAtDesc();
+    public List<CommunityPost> getAllPosts(Long currentUserId) {
+        log.info("获取所有社区帖子，当前用户: {}", currentUserId);
+        return communityPostMapper.selectAllWithStatsOrderByCreatedAtDesc(currentUserId);
     }
 
     /**
-     * 根据用户ID获取帖子
+     * 根据用户ID获取帖子（包含统计信息）
      */
-    public List<CommunityPost> getPostsByUserId(Long userId) {
-        log.info("获取用户帖子: userId={}", userId);
-        return communityPostMapper.selectByUserIdOrderByCreatedAtDesc(userId);
+    public List<CommunityPost> getPostsByUserId(Long userId, Long currentUserId) {
+        log.info("获取用户帖子: userId={}, currentUserId={}", userId, currentUserId);
+        return communityPostMapper.selectByUserIdWithStatsOrderByCreatedAtDesc(userId, currentUserId);
     }
 
     /**
-     * 根据ID获取帖子
+     * 根据ID获取帖子（包含统计信息）
      */
-    public Optional<CommunityPost> getPostById(Long id) {
-        log.info("根据ID获取帖子: id={}", id);
-        return communityPostMapper.selectById(id);
+    public Optional<CommunityPost> getPostById(Long id, Long currentUserId) {
+        log.info("根据ID获取帖子: id={}, currentUserId={}", id, currentUserId);
+        return communityPostMapper.selectByIdWithStats(id, currentUserId);
     }
 
     /**
@@ -95,6 +103,7 @@ public class CommunityPostService {
             post.setUserId(userId);
             post.setTitle(title);
             post.setContent(content);
+            post.initializeCounts();
             post.setCreatedAtIfNull();
             post.setUpdatedAtIfNull();
 
@@ -125,4 +134,39 @@ public class CommunityPostService {
         }
     }
 
+    /**
+     * 更新帖子点赞数量
+     */
+    public void updatePostLikeCount(Long postId, Integer likeCount) {
+        try {
+            communityPostMapper.updateLikeCount(postId, likeCount);
+            log.debug("更新帖子点赞数量: postId={}, likeCount={}", postId, likeCount);
+        } catch (Exception e) {
+            log.error("更新帖子点赞数量失败: postId={}, likeCount={}", postId, likeCount, e);
+        }
+    }
+
+    /**
+     * 更新帖子喜欢数量
+     */
+    public void updatePostFavoriteCount(Long postId, Integer favoriteCount) {
+        try {
+            communityPostMapper.updateFavoriteCount(postId, favoriteCount);
+            log.debug("更新帖子喜欢数量: postId={}, favoriteCount={}", postId, favoriteCount);
+        } catch (Exception e) {
+            log.error("更新帖子喜欢数量失败: postId={}, favoriteCount={}", postId, favoriteCount, e);
+        }
+    }
+
+    /**
+     * 更新帖子评论数量
+     */
+    public void updatePostCommentCount(Long postId, Integer commentCount) {
+        try {
+            communityPostMapper.updateCommentCount(postId, commentCount);
+            log.debug("更新帖子评论数量: postId={}, commentCount={}", postId, commentCount);
+        } catch (Exception e) {
+            log.error("更新帖子评论数量失败: postId={}, commentCount={}", postId, commentCount, e);
+        }
+    }
 }

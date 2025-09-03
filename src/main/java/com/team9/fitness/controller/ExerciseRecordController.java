@@ -30,6 +30,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/exercise-records")
 @Slf4j
+@CrossOrigin(origins = { "*" }, allowCredentials = "false")
 public class ExerciseRecordController {
 
     @Autowired

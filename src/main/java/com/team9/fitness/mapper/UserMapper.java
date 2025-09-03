@@ -70,4 +70,10 @@ public interface UserMapper {
      */
     @Delete("DELETE FROM user WHERE id = #{id}")
     int deleteById(Long id);
+
+    /**
+     * 根据用户ID更新用户名
+     */
+    @Update("UPDATE user SET username = #{username} WHERE id = #{userId}")
+    int updateUsernameByUserId(@Param("userId") Long userId, @Param("username") String username);
 }

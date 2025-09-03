@@ -17,6 +17,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/exercise-info")
 @Slf4j
+@CrossOrigin(origins = { "*" }, allowCredentials = "false")
 public class ExerciseInfoController {
 
     @Autowired

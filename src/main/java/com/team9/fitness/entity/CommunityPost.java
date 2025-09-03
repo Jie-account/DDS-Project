@@ -8,17 +8,13 @@ import lombok.Builder;
 import java.time.LocalDateTime;
 
 /**
- * 社区动态实体类
+ * 社区帖子实体
  * 
- * 存储健身社区的用户动态信息：
- * - 基本信息：用户ID、标题、内容
- * - 时间管理：创建时间、更新时间
- * - 内容管理：支持标题和详细内容
- * 
- * 功能特性：
- * - 用户分享健身心得和成果
- * - 支持动态内容的编辑和更新
- * - 时间戳记录创建和修改时间
+ * 存储社区帖子的完整信息：
+ * - 基本信息：标题、内容、创建时间
+ * - 统计信息：点赞数量、喜欢数量、评论数量
+ * - 状态信息：当前用户是否点赞、是否喜欢
+ * - 关联信息：用户ID、更新时间
  */
 @Data
 @NoArgsConstructor
@@ -40,6 +36,31 @@ public class CommunityPost {
      */
     private String content;
 
+    /**
+     * 点赞数量
+     */
+    private Integer likeCount;
+
+    /**
+     * 喜欢数量
+     */
+    private Integer favoriteCount;
+
+    /**
+     * 评论数量
+     */
+    private Integer commentCount;
+
+    /**
+     * 当前用户是否点赞
+     */
+    private Boolean isLiked;
+
+    /**
+     * 当前用户是否喜欢
+     */
+    private Boolean isFavorited;
+
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;
@@ -52,5 +73,26 @@ public class CommunityPost {
 
     public void setUpdatedAtIfNull() {
         updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * 初始化统计字段
+     */
+    public void initializeCounts() {
+        if (this.likeCount == null) {
+            this.likeCount = 0;
+        }
+        if (this.favoriteCount == null) {
+            this.favoriteCount = 0;
+        }
+        if (this.commentCount == null) {
+            this.commentCount = 0;
+        }
+        if (this.isLiked == null) {
+            this.isLiked = false;
+        }
+        if (this.isFavorited == null) {
+            this.isFavorited = false;
+        }
     }
 }

@@ -16,31 +16,32 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/food-info")
 @Slf4j
+@CrossOrigin(origins = { "*" }, allowCredentials = "false")
 public class FoodInfoController {
 
     @Autowired
     private FoodInfoService foodInfoService;
 
-    /**
-     * 创建食物信息
-     */
-    @PostMapping
-    public ResponseEntity<Map<String, Object>> createFoodInfo(@RequestBody FoodInfo foodInfo) {
-        Map<String, Object> response = new HashMap<>();
-
-        try {
-            FoodInfo createdFood = foodInfoService.createFoodInfo(foodInfo);
-            response.put("success", true);
-            response.put("message", "食物信息创建成功");
-            response.put("data", createdFood);
-            return ResponseEntity.ok(response);
-        } catch (Exception e) {
-            log.error("创建食物信息失败", e);
-            response.put("success", false);
-            response.put("message", "创建失败：" + e.getMessage());
-            return ResponseEntity.ok(response);
-        }
-    }
+//    /**
+//     * 创建食物信息
+//     */
+//    @PostMapping
+//    public ResponseEntity<Map<String, Object>> createFoodInfo(@RequestBody FoodInfo foodInfo) {
+//        Map<String, Object> response = new HashMap<>();
+//
+//        try {
+//            FoodInfo createdFood = foodInfoService.createFoodInfo(foodInfo);
+//            response.put("success", true);
+//            response.put("message", "食物信息创建成功");
+//            response.put("data", createdFood);
+//            return ResponseEntity.ok(response);
+//        } catch (Exception e) {
+//            log.error("创建食物信息失败", e);
+//            response.put("success", false);
+//            response.put("message", "创建失败：" + e.getMessage());
+//            return ResponseEntity.ok(response);
+//        }
+//    }
 
     /**
      * 获取所有食物信息
@@ -147,45 +148,45 @@ public class FoodInfoController {
         }
     }
 
-    /**
-     * 更新食物信息
-     */
-    @PutMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> updateFoodInfo(@PathVariable Long id, @RequestBody FoodInfo foodInfo) {
-        Map<String, Object> response = new HashMap<>();
-
-        try {
-            foodInfo.setId(id);
-            FoodInfo updatedFood = foodInfoService.updateFoodInfo(foodInfo);
-            response.put("success", true);
-            response.put("message", "食物信息更新成功");
-            response.put("data", updatedFood);
-            return ResponseEntity.ok(response);
-        } catch (Exception e) {
-            log.error("更新食物信息失败", e);
-            response.put("success", false);
-            response.put("message", "更新失败：" + e.getMessage());
-            return ResponseEntity.ok(response);
-        }
-    }
-
-    /**
-     * 删除食物信息
-     */
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> deleteFoodInfo(@PathVariable Long id) {
-        Map<String, Object> response = new HashMap<>();
-
-        try {
-            foodInfoService.deleteFoodInfo(id);
-            response.put("success", true);
-            response.put("message", "食物信息删除成功");
-            return ResponseEntity.ok(response);
-        } catch (Exception e) {
-            log.error("删除食物信息失败", e);
-            response.put("success", false);
-            response.put("message", "删除失败：" + e.getMessage());
-            return ResponseEntity.ok(response);
-        }
-    }
+//    /**
+//     * 更新食物信息
+//     */
+//    @PutMapping("/{id}")
+//    public ResponseEntity<Map<String, Object>> updateFoodInfo(@PathVariable Long id, @RequestBody FoodInfo foodInfo) {
+//        Map<String, Object> response = new HashMap<>();
+//
+//        try {
+//            foodInfo.setId(id);
+//            FoodInfo updatedFood = foodInfoService.updateFoodInfo(foodInfo);
+//            response.put("success", true);
+//            response.put("message", "食物信息更新成功");
+//            response.put("data", updatedFood);
+//            return ResponseEntity.ok(response);
+//        } catch (Exception e) {
+//            log.error("更新食物信息失败", e);
+//            response.put("success", false);
+//            response.put("message", "更新失败：" + e.getMessage());
+//            return ResponseEntity.ok(response);
+//        }
+//    }
+//
+//    /**
+//     * 删除食物信息
+//     */
+//    @DeleteMapping("/{id}")
+//    public ResponseEntity<Map<String, Object>> deleteFoodInfo(@PathVariable Long id) {
+//        Map<String, Object> response = new HashMap<>();
+//
+//        try {
+//            foodInfoService.deleteFoodInfo(id);
+//            response.put("success", true);
+//            response.put("message", "食物信息删除成功");
+//            return ResponseEntity.ok(response);
+//        } catch (Exception e) {
+//            log.error("删除食物信息失败", e);
+//            response.put("success", false);
+//            response.put("message", "删除失败：" + e.getMessage());
+//            return ResponseEntity.ok(response);
+//        }
+//    }
 }

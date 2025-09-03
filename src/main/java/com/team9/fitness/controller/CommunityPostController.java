@@ -17,7 +17,7 @@ import java.util.Map;
  * 
  * 提供健身社区功能：
  * - 发布动态：用户分享健身心得、成果
- * - 查看动态：浏览所有用户的健身动态
+ * - 查看动态：浏览所有用户的健身动态（包含点赞、喜欢、评论统计）
  * - 用户动态：查看特定用户的动态历史
  * - 动态详情：查看单条动态的详细信息
  * - 删除动态：用户删除自己的动态
@@ -26,9 +26,12 @@ import java.util.Map;
  * - 动态内容管理
  * - 用户权限控制
  * - 动态列表分页
+ * - 点赞、喜欢、评论统计
+ * - 用户交互状态查询
  */
 @RestController
 @RequestMapping("/api/community-posts")
+@CrossOrigin(origins = { "*" }, allowCredentials = "false")
 @Slf4j
 public class CommunityPostController {
 
@@ -61,7 +64,7 @@ public class CommunityPostController {
                 additionalData.put("createTime", java.time.LocalDateTime.now().toString());
 
                 zrddsDataExchangeService.publishCommunityActivity("CREATE_POST",
-                        post.getUserId(), null, additionalData);
+                        post.getUserId(), post.getId(), additionalData);
             } catch (Exception e) {
                 log.warn("发布社区活动数据到ZRDDS失败", e);
                 // 不影响业务逻辑
@@ -76,14 +79,16 @@ public class CommunityPostController {
     }
 
     /**
-     * 获取所有帖子
+     * 获取所有帖子（包含统计信息）
      */
     @GetMapping
-    public ResponseEntity<Map<String, Object>> getAllPosts() {
+    public ResponseEntity<Map<String, Object>> getAllPosts(@RequestParam(required = false) Long currentUserId) {
         Map<String, Object> response = new HashMap<>();
 
         try {
-            List<CommunityPost> posts = communityPostService.getAllPosts();
+            // 如果未提供currentUserId，使用0表示未登录用户
+            Long userId = currentUserId != null ? currentUserId : 0L;
+            List<CommunityPost> posts = communityPostService.getAllPosts(userId);
             response.put("success", true);
             response.put("data", posts);
             return ResponseEntity.ok(response);
@@ -96,14 +101,17 @@ public class CommunityPostController {
     }
 
     /**
-     * 根据用户ID获取帖子
+     * 根据用户ID获取帖子（包含统计信息）
      */
     @GetMapping("/user/{userId}")
-    public ResponseEntity<Map<String, Object>> getPostsByUserId(@PathVariable Long userId) {
+    public ResponseEntity<Map<String, Object>> getPostsByUserId(@PathVariable Long userId,
+            @RequestParam(required = false) Long currentUserId) {
         Map<String, Object> response = new HashMap<>();
 
         try {
-            List<CommunityPost> posts = communityPostService.getPostsByUserId(userId);
+            // 如果未提供currentUserId，使用0表示未登录用户
+            Long currentUser = currentUserId != null ? currentUserId : 0L;
+            List<CommunityPost> posts = communityPostService.getPostsByUserId(userId, currentUser);
             response.put("success", true);
             response.put("data", posts);
             return ResponseEntity.ok(response);
@@ -116,14 +124,17 @@ public class CommunityPostController {
     }
 
     /**
-     * 根据ID获取帖子
+     * 根据ID获取帖子（包含统计信息）
      */
     @GetMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> getPostById(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> getPostById(@PathVariable Long id,
+            @RequestParam(required = false) Long currentUserId) {
         Map<String, Object> response = new HashMap<>();
 
         try {
-            var post = communityPostService.getPostById(id);
+            // 如果未提供currentUserId，使用0表示未登录用户
+            Long currentUser = currentUserId != null ? currentUserId : 0L;
+            var post = communityPostService.getPostById(id, currentUser);
             if (post.isPresent()) {
                 response.put("success", true);
                 response.put("data", post.get());

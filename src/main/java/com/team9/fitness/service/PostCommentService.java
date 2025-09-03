@@ -11,7 +11,13 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 帖子评论服务
+ * 帖子评论服务类
+ * 
+ * 提供帖子评论相关的业务逻辑：
+ * - 评论管理：创建、更新、删除评论
+ * - 查询功能：支持按帖子、用户、ID查询，支持排序
+ * - 统计功能：统计评论的点赞数量
+ * - 状态管理：支持用户点赞状态查询
  */
 @Service
 @Transactional
@@ -27,6 +33,8 @@ public class PostCommentService {
     public PostComment createComment(PostComment comment) {
         log.info("创建帖子评论: postId={}, userId={}", comment.getPostId(), comment.getUserId());
 
+        // 初始化统计字段
+        comment.initializeCounts();
         comment.setCreatedAtIfNull();
 
         postCommentMapper.insert(comment);
@@ -36,27 +44,27 @@ public class PostCommentService {
     }
 
     /**
-     * 根据帖子ID获取评论列表
+     * 根据帖子ID获取评论列表（包含统计信息）
      */
-    public List<PostComment> getCommentsByPostId(Long postId) {
-        log.info("获取帖子评论: postId={}", postId);
-        return postCommentMapper.selectByPostIdOrderByCreatedAtAsc(postId);
+    public List<PostComment> getCommentsByPostId(Long postId, Long currentUserId) {
+        log.info("获取帖子评论: postId={}, currentUserId={}", postId, currentUserId);
+        return postCommentMapper.selectByPostIdWithStatsOrderByCreatedAtAsc(postId, currentUserId);
     }
 
     /**
-     * 根据用户ID获取评论列表
+     * 根据用户ID获取评论列表（包含统计信息）
      */
-    public List<PostComment> getCommentsByUserId(Long userId) {
-        log.info("获取用户评论: userId={}", userId);
-        return postCommentMapper.selectByUserIdOrderByCreatedAtDesc(userId);
+    public List<PostComment> getCommentsByUserId(Long userId, Long currentUserId) {
+        log.info("获取用户评论: userId={}, currentUserId={}", userId, currentUserId);
+        return postCommentMapper.selectByUserIdWithStatsOrderByCreatedAtDesc(userId, currentUserId);
     }
 
     /**
-     * 根据ID获取评论
+     * 根据ID获取评论（包含统计信息）
      */
-    public Optional<PostComment> getCommentById(Long id) {
-        log.info("根据ID获取评论: id={}", id);
-        return postCommentMapper.selectById(id);
+    public Optional<PostComment> getCommentById(Long id, Long currentUserId) {
+        log.info("根据ID获取评论: id={}, currentUserId={}", id, currentUserId);
+        return postCommentMapper.selectByIdWithStats(id, currentUserId);
     }
 
     /**
@@ -91,6 +99,7 @@ public class PostCommentService {
             comment.setUserId(userId);
             comment.setPostId(postId);
             comment.setContent(content);
+            comment.initializeCounts();
             comment.setCreatedAtIfNull();
 
             postCommentMapper.insert(comment);
@@ -103,4 +112,15 @@ public class PostCommentService {
         }
     }
 
+    /**
+     * 更新评论点赞数量
+     */
+    public void updateCommentLikeCount(Long commentId, Integer likeCount) {
+        try {
+            postCommentMapper.updateLikeCount(commentId, likeCount);
+            log.debug("更新评论点赞数量: commentId={}, likeCount={}", commentId, likeCount);
+        } catch (Exception e) {
+            log.error("更新评论点赞数量失败: commentId={}, likeCount={}", commentId, likeCount, e);
+        }
+    }
 }

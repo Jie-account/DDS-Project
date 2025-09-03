@@ -29,6 +29,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/diet-records")
 @Slf4j
+@CrossOrigin(origins = { "*" }, allowCredentials = "false")
 public class DietRecordController {
 
     @Autowired
@@ -95,7 +96,7 @@ public class DietRecordController {
                 additionalData.put("mealTime", dietRecord.getMealTime().toString());
 
                 zrddsDataExchangeService.publishDietRecord("ADD_FOOD",
-                        dietRecord.getUserId(), "添加食物", additionalData);
+                        dietRecord.getUserId(), dietRecord.getId(), additionalData);
             } catch (Exception e) {
                 log.warn("发布饮食记录数据到ZRDDS失败", e);
                 // 不影响业务逻辑

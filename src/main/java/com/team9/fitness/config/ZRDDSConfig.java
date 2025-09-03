@@ -23,8 +23,11 @@ public class ZRDDSConfig {
     @Value("${zrdds.participant-name:FitnessParticipant}")
     private String participantName;
 
-    @Value("${zrdds.qos-profile:ZRDDS_QOS_PROFILES.xml}")
+    @Value("${zrdds.qos-profile:udp_dp}")
     private String qosProfile;
+
+    @Value("${zrdds.qos-file:ZRDDS_QOS_PROFILES.xml}")
+    private String qosFile;
 
     /**
      * 初始化ZRDDS环境
@@ -44,12 +47,13 @@ public class ZRDDSConfig {
             log.info("Domain ID: {}", domainId);
             log.info("Participant Name: {}", participantName);
             log.info("QoS Profile: {}", qosProfile);
+            log.info("QoS File: {}", qosFile);
 
         } catch (Exception e) {
             log.error("ZRDDS环境初始化失败", e);
             throw new RuntimeException("ZRDDS环境初始化失败", e);
         }
-        
+
         return this;
     }
 
@@ -92,12 +96,19 @@ public class ZRDDSConfig {
     private void validateQoSProfile() {
         try {
             // 检查QoS配置文件是否存在
-            File qosFile = new File(qosProfile);
-            if (!qosFile.exists()) {
-                log.warn("QoS配置文件不存在: {}", qosProfile);
+            File qosFileObj = new File(qosFile);
+            if (!qosFileObj.exists()) {
+                log.warn("QoS配置文件不存在: {}", qosFile);
                 log.info("将使用默认QoS配置");
             } else {
-                log.info("QoS配置文件存在: {}", qosFile.getAbsolutePath());
+                log.info("QoS配置文件存在: {}", qosFileObj.getAbsolutePath());
+            }
+
+            // 检查QoS配置名称是否有效
+            if ("udp_dp".equals(qosProfile)) {
+                log.info("使用UDP传输协议的QoS配置: {}", qosProfile);
+            } else {
+                log.warn("未知的QoS配置名称: {}", qosProfile);
             }
         } catch (Exception e) {
             log.error("验证QoS配置文件失败", e);
@@ -123,5 +134,12 @@ public class ZRDDSConfig {
      */
     public String getQosProfile() {
         return qosProfile;
+    }
+
+    /**
+     * 获取QoS File
+     */
+    public String getQosFile() {
+        return qosFile;
     }
 }

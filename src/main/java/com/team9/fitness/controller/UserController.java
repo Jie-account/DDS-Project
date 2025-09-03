@@ -21,6 +21,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/user")
+@CrossOrigin(origins = { "*" }, allowCredentials = "false")
 public class UserController {
 
     private static final Logger log = LoggerFactory.getLogger(UserController.class);
@@ -32,7 +33,7 @@ public class UserController {
     private ZRDDSDataExchangeService zrddsDataExchangeService;
 
     /**
-     * 用户登录（异步回调版本）
+     * 用户登录
      */
     @PostMapping("/signIn")
     public java.util.concurrent.CompletableFuture<ResponseEntity<Map<String, Object>>> signIn(
@@ -51,6 +52,7 @@ public class UserController {
             zrddsDataExchangeService.publishUserActionAsync("LOGIN", null, signInDTO.getUsername(),
                     additionalData, result -> {
                         // 异步回调处理结果
+                        log.info("ZRDDS登录回调结果: {}", result);
                         future.complete(ResponseEntity.ok(result));
                     });
 
@@ -86,13 +88,13 @@ public class UserController {
             zrddsDataExchangeService.publishUserActionAsync("REGISTER", null, signUpDTO.getUsername(),
                     additionalData, result -> {
                         // 异步回调处理结果
+                        log.info("ZRDDS注册回调结果: {}", result);
                         future.complete(ResponseEntity.ok(result));
                     });
 
         } catch (Exception e) {
             log.error("注册处理异常", e);
             Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("success", false);
             errorResponse.put("message", "注册处理失败: " + e.getMessage());
             future.complete(ResponseEntity.ok(errorResponse));
         }

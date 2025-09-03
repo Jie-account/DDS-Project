@@ -14,9 +14,16 @@ import java.util.Map;
 
 /**
  * 帖子评论控制器
+ * 
+ * 提供帖子评论相关的REST API：
+ * - 评论管理：创建、更新、删除评论
+ * - 查询功能：支持按帖子、用户、ID查询，支持排序
+ * - 统计功能：统计评论的点赞数量
+ * - 状态管理：支持用户点赞状态查询
  */
 @RestController
 @RequestMapping("/api/post-comments")
+@CrossOrigin(origins = { "*" }, allowCredentials = "false")
 @Slf4j
 public class PostCommentController {
 
@@ -27,48 +34,56 @@ public class PostCommentController {
     private ZRDDSDataExchangeService zrddsDataExchangeService;
 
     /**
-     * 创建评论（异步回调版本）
+     * 创建评论
      */
     @PostMapping
-    public java.util.concurrent.CompletableFuture<ResponseEntity<Map<String, Object>>> createComment(
-            @RequestBody PostComment comment) {
-        java.util.concurrent.CompletableFuture<ResponseEntity<Map<String, Object>>> future = new java.util.concurrent.CompletableFuture<>();
+    public ResponseEntity<Map<String, Object>> createComment(@RequestBody PostComment comment) {
+        Map<String, Object> response = new HashMap<>();
 
         try {
             log.info("收到创建评论请求: userId={}, postId={}", comment.getUserId(), comment.getPostId());
 
-            // 通过ZRDDS异步发布评论数据，让ZRDDS执行核心业务逻辑
-            Map<String, Object> additionalData = new HashMap<>();
-            additionalData.put("postId", comment.getPostId());
-            additionalData.put("content", comment.getContent());
-            additionalData.put("createTime", java.time.LocalDateTime.now().toString());
+            // 直接执行业务逻辑
+            PostComment createdComment = postCommentService.createComment(comment);
+            response.put("success", true);
+            response.put("message", "评论创建成功");
+            response.put("data", createdComment);
 
-            zrddsDataExchangeService.publishCommunityActivityAsync("ADD_COMMENT",
-                    comment.getUserId(), comment.getPostId(), additionalData, result -> {
-                        // 异步回调处理结果
-                        future.complete(ResponseEntity.ok(result));
-                    });
+            // 业务逻辑成功，发布数据到ZRDDS作为记录
+            try {
+                Map<String, Object> additionalData = new HashMap<>();
+                additionalData.put("postId", comment.getPostId());
+                additionalData.put("content", comment.getContent());
+                additionalData.put("createTime", java.time.LocalDateTime.now().toString());
 
+                zrddsDataExchangeService.publishCommunityActivity("ADD_COMMENT",
+                        comment.getUserId(), comment.getPostId(), additionalData);
+            } catch (Exception e) {
+                log.warn("发布社区活动数据到ZRDDS失败", e);
+                // 不影响业务逻辑
+            }
+
+            return ResponseEntity.ok(response);
         } catch (Exception e) {
             log.error("创建评论失败", e);
-            Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("success", false);
-            errorResponse.put("message", "创建失败：" + e.getMessage());
-            future.complete(ResponseEntity.ok(errorResponse));
+            response.put("success", false);
+            response.put("message", "创建失败：" + e.getMessage());
+            return ResponseEntity.ok(response);
         }
-
-        return future;
     }
 
     /**
-     * 根据帖子ID获取评论列表
+     * 根据帖子ID获取评论列表（包含统计信息）
      */
     @GetMapping("/post/{postId}")
-    public ResponseEntity<Map<String, Object>> getCommentsByPostId(@PathVariable Long postId) {
+    public ResponseEntity<Map<String, Object>> getCommentsByPostId(@PathVariable Long postId,
+            @RequestParam(required = false) Long currentUserId) {
         Map<String, Object> response = new HashMap<>();
 
         try {
-            List<PostComment> comments = postCommentService.getCommentsByPostId(postId);
+            // 如果未提供currentUserId，使用0表示未登录用户
+            Long currentUser = currentUserId != null ? currentUserId : 0L;
+            List<PostComment> comments = postCommentService.getCommentsByPostId(postId, currentUser);
             response.put("success", true);
             response.put("data", comments);
             return ResponseEntity.ok(response);
@@ -81,14 +96,17 @@ public class PostCommentController {
     }
 
     /**
-     * 根据用户ID获取评论列表
+     * 根据用户ID获取评论列表（包含统计信息）
      */
     @GetMapping("/user/{userId}")
-    public ResponseEntity<Map<String, Object>> getCommentsByUserId(@PathVariable Long userId) {
+    public ResponseEntity<Map<String, Object>> getCommentsByUserId(@PathVariable Long userId,
+            @RequestParam(required = false) Long currentUserId) {
         Map<String, Object> response = new HashMap<>();
 
         try {
-            List<PostComment> comments = postCommentService.getCommentsByUserId(userId);
+            // 如果未提供currentUserId，使用0表示未登录用户
+            Long currentUser = currentUserId != null ? currentUserId : 0L;
+            List<PostComment> comments = postCommentService.getCommentsByUserId(userId, currentUser);
             response.put("success", true);
             response.put("data", comments);
             return ResponseEntity.ok(response);
@@ -101,14 +119,17 @@ public class PostCommentController {
     }
 
     /**
-     * 根据ID获取评论
+     * 根据ID获取评论（包含统计信息）
      */
     @GetMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> getCommentById(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> getCommentById(@PathVariable Long id,
+            @RequestParam(required = false) Long currentUserId) {
         Map<String, Object> response = new HashMap<>();
 
         try {
-            var comment = postCommentService.getCommentById(id);
+            // 如果未提供currentUserId，使用0表示未登录用户
+            Long currentUser = currentUserId != null ? currentUserId : 0L;
+            var comment = postCommentService.getCommentById(id, currentUser);
             if (comment.isPresent()) {
                 response.put("success", true);
                 response.put("data", comment.get());

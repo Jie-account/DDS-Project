@@ -28,6 +28,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/user-profile")
+@CrossOrigin(origins = { "*" }, allowCredentials = "false")
 @Slf4j
 public class UserProfileController {
 
@@ -54,15 +55,18 @@ public class UserProfileController {
             // 业务逻辑成功，发布数据到ZRDDS作为记录
             try {
                 Map<String, Object> additionalData = new HashMap<>();
+                additionalData.put("name", userProfile.getName());
                 additionalData.put("height", userProfile.getHeight());
                 additionalData.put("weight", userProfile.getWeight());
                 additionalData.put("gender", userProfile.getGender());
                 additionalData.put("birthday",
                         userProfile.getBirthday() != null ? userProfile.getBirthday().toString() : null);
+                additionalData.put("des", userProfile.getDes());
+                additionalData.put("location", userProfile.getLocation());
                 additionalData.put("updateTime", java.time.LocalDateTime.now().toString());
 
                 zrddsDataExchangeService.publishUserAction("UPDATE_PROFILE",
-                        userProfile.getUserId(), "更新资料", additionalData);
+                        userProfile.getUserId(), userProfile.getName(), additionalData);
             } catch (Exception e) {
                 log.warn("发布用户资料更新数据到ZRDDS失败", e);
                 // 不影响业务逻辑
