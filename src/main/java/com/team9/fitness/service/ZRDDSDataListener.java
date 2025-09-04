@@ -1,9 +1,6 @@
 package com.team9.fitness.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zrdds.simpleinterface.DDSIF;
-import com.zrdds.domain.DomainParticipant;
-import com.zrdds.infrastructure.ReturnCode_t;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -143,7 +140,12 @@ public class ZRDDSDataListener {
                 Map<String, Object> result = processUserActionBusinessLogic(actionType, userActionData);
 
                 // 执行回调返回结果
-                callbackRegistryService.executeCallback(messageId, result);
+                boolean callbackExecuted = callbackRegistryService.executeCallback(messageId, result);
+                if (callbackExecuted) {
+                    log.info("用户行为数据回调执行成功: messageId={}, actionType={}", messageId, actionType);
+                } else {
+                    log.warn("用户行为数据回调执行失败: messageId={}, actionType={}", messageId, actionType);
+                }
             }
         } catch (Exception e) {
             log.error("处理用户行为数据失败: {}", data, e);

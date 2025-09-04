@@ -34,7 +34,6 @@ public class UserProfileController {
 
     @Autowired
     private UserProfileService userProfileService;
-
     @Autowired
     private ZRDDSDataExchangeService zrddsDataExchangeService;
 

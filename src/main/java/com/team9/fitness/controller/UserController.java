@@ -53,6 +53,36 @@ public class UserController {
                     additionalData, result -> {
                         // 异步回调处理结果
                         log.info("ZRDDS登录回调结果: {}", result);
+
+                        // 确保返回的结果包含必要的登录信息
+                        if (result != null && result.containsKey("success")) {
+                            boolean success = (Boolean) result.get("success");
+                            if (success) {
+                                // 登录成功，添加用户信息到结果中
+                                try {
+                                    // 获取用户信息
+                                    ResponseEntity<Map<String, Object>> userResponse = userService
+                                            .getUserByUsername(signInDTO.getUsername());
+                                    if (userResponse != null && userResponse.getBody() != null) {
+                                        Map<String, Object> userInfo = userResponse.getBody();
+                                        if (userInfo.containsKey("user")) {
+                                            result.put("user", userInfo.get("user"));
+                                        }
+                                    }
+                                } catch (Exception e) {
+                                    log.warn("获取用户信息失败，但不影响登录流程: {}", e.getMessage());
+                                }
+
+                                // 设置登录状态
+                                result.put("loggedIn", true);
+                                result.put("sessionId", java.util.UUID.randomUUID().toString());
+                            } else {
+                                // 登录失败
+                                result.put("loggedIn", false);
+                                result.put("sessionId", null);
+                            }
+                        }
+
                         future.complete(ResponseEntity.ok(result));
                     });
 
@@ -61,6 +91,8 @@ public class UserController {
             Map<String, Object> errorResponse = new HashMap<>();
             errorResponse.put("success", false);
             errorResponse.put("message", "登录处理失败: " + e.getMessage());
+            errorResponse.put("loggedIn", false);
+            errorResponse.put("sessionId", null);
             future.complete(ResponseEntity.ok(errorResponse));
         }
 

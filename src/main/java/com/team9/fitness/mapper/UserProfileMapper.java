@@ -3,7 +3,6 @@ package com.team9.fitness.mapper;
 import com.team9.fitness.entity.UserProfile;
 import org.apache.ibatis.annotations.*;
 
-import java.util.List;
 import java.util.Optional;
 
 @Mapper

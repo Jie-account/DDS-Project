@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.team9.fitness.mapper.DietRecordMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="DietRecordResultMap" type="com.team9.fitness.entity.DietRecord">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="food_id" property="foodId" jdbcType="BIGINT"/>
+        <result column="food_name" property="foodName" jdbcType="VARCHAR"/>
+        <result column="amount" property="amount" jdbcType="DOUBLE"/>
+        <result column="total_calories" property="totalCalories" jdbcType="DOUBLE"/>
+        <result column="total_carbohydrates" property="totalCarbohydrates" jdbcType="DOUBLE"/>
+        <result column="total_protein" property="totalProtein" jdbcType="DOUBLE"/>
+        <result column="total_fat" property="totalFat" jdbcType="DOUBLE"/>
+        <result column="meal_time" property="mealTime" jdbcType="TIMESTAMP"/>
+        <result column="meal_type" property="mealType" jdbcType="VARCHAR"/>
+        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, user_id, food_id, food_name, amount, total_calories, total_carbohydrates,
+        total_protein, total_fat, meal_time, meal_type, created_at
+    </sql>
+
+</mapper>

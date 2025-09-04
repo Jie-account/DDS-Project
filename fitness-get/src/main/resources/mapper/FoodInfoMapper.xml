@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.team9.fitness.mapper.FoodInfoMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="FoodInfoResultMap" type="com.team9.fitness.entity.FoodInfo">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="category" property="category" jdbcType="VARCHAR"/>
+        <result column="calories" property="calories" jdbcType="DOUBLE"/>
+        <result column="protein" property="protein" jdbcType="DOUBLE"/>
+        <result column="carbohydrates" property="carbohydrates" jdbcType="DOUBLE"/>
+        <result column="fat" property="fat" jdbcType="DOUBLE"/>
+        <result column="fiber" property="fiber" jdbcType="DOUBLE"/>
+        <result column="sodium" property="sodium" jdbcType="DOUBLE"/>
+        <result column="description" property="description" jdbcType="LONGVARCHAR"/>
+        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, name, category, calories, protein, carbohydrates, fat, fiber, sodium, description, created_at, updated_at
+    </sql>
+
+</mapper>

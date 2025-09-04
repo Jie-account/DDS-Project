@@ -6,7 +6,13 @@ import com.zrdds.domain.DomainParticipantFactory;
 import com.zrdds.infrastructure.ReturnCode_t;
 import com.zrdds.infrastructure.BytesDataWriter;
 import com.zrdds.infrastructure.BytesTypeSupport;
+import com.zrdds.infrastructure.Bytes;
+import com.zrdds.infrastructure.BytesSeq;
+import com.zrdds.infrastructure.BytesDataReader;
 import com.zrdds.publication.DataWriter;
+import com.zrdds.subscription.DataReader;
+import com.zrdds.subscription.SimpleDataReaderListener;
+import com.zrdds.infrastructure.SampleInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -155,11 +161,6 @@ public class ZRDDSManagerService {
 
                 // 转换为BytesDataWriter
                 BytesDataWriter bytesWriter = (BytesDataWriter) writer;
-                if (bytesWriter == null) {
-                    log.error("转换BytesDataWriter失败: {}", name);
-                    return null;
-                }
-
                 log.info("成功创建主题发布者: {}", name);
                 return bytesWriter;
             } catch (Exception e) {
@@ -197,12 +198,7 @@ public class ZRDDSManagerService {
             ReturnCode_t result = DDSIF.BytesWrite(domainId, topicName, dataBytes, dataBytes.length);
 
             if (result == ReturnCode_t.RETCODE_OK) {
-                log.info("发布数据到主题 {}: {}", topicName, data);
-
-                // 实现自发自用：发布后立即传递给数据监听器处理
-                if (dataReceivedCallback != null) {
-                    dataReceivedCallback.onDataReceived(topicName, data);
-                }
+                log.info("数据已成功发布到ZRDDS主题 {}: {}", topicName, data);
 
                 return true;
             } else {
@@ -225,16 +221,75 @@ public class ZRDDSManagerService {
         }
 
         try {
-            // 使用ZRDDS的简化接口订阅主题
-            // 这里使用默认的TypeSupport和QoS配置
-            // 由于简化接口的限制，我们使用基本的订阅逻辑
-            addSubscribedTopic(topicName);
-            log.info("成功订阅主题: {}", topicName);
-            return true;
+            // 使用ZRDDS简化接口订阅主题
+
+            // 根据ZRDDS简化接口文档，使用sub_topic方法
+            log.info("正在使用ZRDDS简化接口订阅主题: {}", topicName);
+
+            // 创建BytesTypeSupport实例（使用静态方法get_instance()）
+            com.zrdds.topic.TypeSupport typeSupport = BytesTypeSupport.get_instance();
+
+            // 创建数据监听器（需要实现具体的监听器类）
+            SimpleDataReaderListener dataListener = createDataListener(topicName);
+
+            // 使用DDSIF.sub_topic方法订阅主题
+            // 参数：DomainParticipant, topicName, TypeSupport, qosProfile, listener
+            DataReader dataReader = DDSIF.sub_topic(
+                    domainParticipant, topicName, typeSupport, "reliable", dataListener);
+
+            if (dataReader != null) {
+                // 订阅成功，添加主题到订阅列表
+                addSubscribedTopic(topicName);
+
+                // 启动数据接收线程，使用ZRDDS简化接口的数据读取方法
+                if (dataReceivedCallback != null) {
+                    startDataReceiver(topicName, dataReader);
+                }
+
+                log.info("成功订阅主题: {}", topicName);
+                return true;
+            } else {
+                log.error("订阅主题失败: topic={}, DataReader为null", topicName);
+                return false;
+            }
+
         } catch (Exception e) {
-            log.error("订阅主题失败: {}", topicName, e);
+            log.error("订阅主题失败: topic={}", topicName, e);
             return false;
         }
+    }
+
+    /**
+     * 启动数据接收器
+     */
+    private void startDataReceiver(String topicName, DataReader dataReader) {
+        Thread receiverThread = new Thread(() -> {
+            try {
+                log.info("启动ZRDDS简化接口数据接收器: topic={}", topicName);
+
+                while (true) {
+                    try {
+                        Thread.sleep(100); // 更频繁的检查
+
+                        // 实现真正的DataReader数据读取
+                        // 注意：SimpleDataReaderListener会自动调用on_process_sample方法
+                        // 这里不需要手动读取数据，只需要保持线程运行
+
+                    } catch (InterruptedException e) {
+                        log.info("数据接收器被中断: topic={}", topicName);
+                        break;
+                    } catch (Exception e) {
+                        log.error("数据接收器异常: topic={}", topicName, e);
+                    }
+                }
+            } catch (Exception e) {
+                log.error("启动数据接收器失败: topic={}", topicName, e);
+            }
+        });
+        receiverThread.setDaemon(true);
+        receiverThread.setName("ZRDDS-DataReceiver-" + topicName);
+        receiverThread.start();
+        log.info("ZRDDS简化接口数据接收器已启动: topic={}", topicName);
     }
 
     /**
@@ -316,5 +371,43 @@ public class ZRDDSManagerService {
             log.error("获取QoS配置文件路径失败", e);
             throw new RuntimeException("获取QoS配置文件路径失败", e);
         }
+    }
+
+    /**
+     * 创建数据监听器
+     */
+    private SimpleDataReaderListener createDataListener(String topicName) {
+        return new SimpleDataReaderListener<Bytes, BytesSeq, BytesDataReader>() {
+            @Override
+            public void on_process_sample(DataReader dataReader, Bytes sample,
+                    SampleInfo sampleInfo) {
+                try {
+                    // 根据示例代码，这里应该处理Bytes类型的数据
+                    if (sample instanceof Bytes) {
+                        Bytes bytes = (Bytes) sample;
+                        String receivedData = new String(bytes.value.get_contiguous_buffer(), 0, bytes.value.length());
+
+                        log.info("收到ZRDDS数据: topic={}, data={}", topicName, receivedData);
+
+                        // 调用回调处理接收到的数据
+                        if (dataReceivedCallback != null) {
+                            dataReceivedCallback.onDataReceived(topicName, receivedData);
+                        }
+                    } else {
+                        log.warn("收到未知类型的数据: topic={}, sampleType={}", topicName, sample.getClass().getName());
+                    }
+                } catch (Exception e) {
+                    log.error("处理接收到的数据失败: topic={}", topicName, e);
+                }
+            }
+
+            @Override
+            public void on_data_arrived(DataReader dataReader, Object sample,
+                    SampleInfo sampleInfo) {
+                // 这个方法在示例代码中是自动生成的存根方法
+                // 我们使用on_process_sample来处理数据
+                // 注意：不要在这里重复处理数据，避免重复执行
+            }
+        };
     }
 }

@@ -11,8 +11,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.ConcurrentHashMap;
-import com.team9.fitness.service.DataReceivedCallback;
+
 import jakarta.annotation.PostConstruct;
+import java.util.Set;
 
 /**
  * ZRDDS数据交换服务
@@ -35,6 +36,8 @@ public class ZRDDSDataExchangeService implements DataReceivedCallback {
     public static final String TOPIC_COMMUNITY_ACTIVITY = "Community/Activity";
     // 存储最近发布的消息ID
     private final Map<String, String> lastMessageIds = new ConcurrentHashMap<>();
+    // 存储已处理的消息ID，避免重复处理
+    private final Set<String> processedMessageIds = ConcurrentHashMap.newKeySet();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final AtomicInteger messageCounter = new AtomicInteger(0);
 
@@ -104,7 +107,7 @@ public class ZRDDSDataExchangeService implements DataReceivedCallback {
         try {
             int messageId = messageCounter.incrementAndGet();
             Map<String, Object> data = new HashMap<>();
-            data.put("messageId", messageId);
+            data.put("messageId", String.valueOf(messageId));
             data.put("timestamp", LocalDateTime.now().toString());
             data.put("actionType", actionType);
             data.put("userId", userId);
@@ -118,34 +121,35 @@ public class ZRDDSDataExchangeService implements DataReceivedCallback {
             // 注册回调
             callbackRegistryService.registerCallback(String.valueOf(messageId), callback, 30); // 30秒超时
 
-            // 异步发布数据
+            // 异步发布数据到ZRDDS中间件
             java.util.concurrent.CompletableFuture.runAsync(() -> {
                 try {
                     String jsonData = objectMapper.writeValueAsString(data);
                     boolean success = zrddsManagerService.publishData(TOPIC_USER_ACTION, jsonData);
 
                     if (success) {
-                        log.info("用户行为数据异步发布成功: actionType={}, userId={}, username={}, messageId={}",
+                        log.info("用户行为数据已发布到ZRDDS中间件: actionType={}, userId={}, username={}, messageId={}",
                                 actionType, userId, username, messageId);
                         // 存储消息ID，用于后续获取结果
                         lastMessageIds.put(actionType + "_" + username, String.valueOf(messageId));
 
-                        // 立即处理业务逻辑并执行回调
-                        Map<String, Object> result = processUserAction(actionType, username, additionalData);
-                        callbackRegistryService.executeCallback(String.valueOf(messageId), result);
+                        // 数据已发布到ZRDDS，等待监听器处理并返回结果
+                        // 注意：这里不再立即执行业务逻辑，而是等待ZRDDS监听器接收数据后处理
+                        log.info("用户行为数据已发布到ZRDDS，等待监听器接收并处理: messageId={}", messageId);
                     } else {
                         // 发布失败，执行错误回调
+                        log.error("用户行为数据发布到ZRDDS失败: messageId={}", messageId);
                         Map<String, Object> errorResult = new HashMap<>();
                         errorResult.put("success", false);
-                        errorResult.put("message", "数据发布失败");
+                        errorResult.put("message", "数据发布到ZRDDS失败");
                         callbackRegistryService.executeCallback(String.valueOf(messageId), errorResult);
                     }
                 } catch (Exception e) {
-                    log.error("异步发布用户行为数据失败: actionType={}, userId={}", actionType, userId, e);
+                    log.error("异步发布用户行为数据到ZRDDS失败: actionType={}, userId={}", actionType, userId, e);
                     // 执行错误回调
                     Map<String, Object> errorResult = new HashMap<>();
                     errorResult.put("success", false);
-                    errorResult.put("message", "数据发布异常: " + e.getMessage());
+                    errorResult.put("message", "数据发布到ZRDDS异常: " + e.getMessage());
                     callbackRegistryService.executeCallback(String.valueOf(messageId), errorResult);
                 }
             });
@@ -252,48 +256,6 @@ public class ZRDDSDataExchangeService implements DataReceivedCallback {
             return errorResult;
         }
     }
-//
-//    /**
-//     * 发布运动数据
-//     * 使用真实的ZRDDS中间件
-//     */
-//    public boolean publishExerciseData(String actionType, Long userId, String exerciseType,
-//            Map<String, Object> exerciseData) {
-//        try {
-//            int messageId = messageCounter.incrementAndGet();
-//            Map<String, Object> data = new HashMap<>();
-//            data.put("messageId", messageId);
-//            data.put("timestamp", LocalDateTime.now().toString());
-//            data.put("actionType", actionType);
-//            data.put("userId", userId);
-//            data.put("exerciseType", exerciseType);
-//            data.put("source", "FitnessSystem");
-//
-//            if (exerciseData != null) {
-//                data.putAll(exerciseData);
-//            }
-//
-//            String jsonData = objectMapper.writeValueAsString(data);
-//            boolean success = zrddsManagerService.publishData(TOPIC_EXERCISE_DATA, jsonData);
-//
-//            if (success) {
-//                log.info("运动数据发布成功: actionType={}, userId={}, exerciseType={}, messageId={}", actionType, userId,
-//                        exerciseType, messageId);
-//                // 存储消息ID，用于后续获取结果
-//                if (userId != null) {
-//                    lastMessageIds.put(actionType + "_" + userId, String.valueOf(messageId));
-//                } else if (exerciseData != null && exerciseData.get("recordId") != null) {
-//                    // 对于结束运动，使用recordId作为key
-//                    lastMessageIds.put(actionType + "_" + exerciseData.get("recordId"), String.valueOf(messageId));
-//                }
-//            }
-//
-//            return success;
-//        } catch (Exception e) {
-//            log.error("发布运动数据失败: actionType={}, userId={}, exerciseType={}", actionType, userId, exerciseType, e);
-//            return false;
-//        }
-//    }
 
     /**
      * 异步发布运动数据（支持回调）
@@ -325,7 +287,7 @@ public class ZRDDSDataExchangeService implements DataReceivedCallback {
                     boolean success = zrddsManagerService.publishData(TOPIC_EXERCISE_DATA, jsonData);
 
                     if (success) {
-                        log.info("运动数据异步发布成功: actionType={}, userId={}, exerciseType={}, messageId={}",
+                        log.info("运动数据已发布到ZRDDS中间件: actionType={}, userId={}, exerciseType={}, messageId={}",
                                 actionType, userId, exerciseType, messageId);
                         // 存储消息ID，用于后续获取结果
                         if (userId != null) {
@@ -336,23 +298,25 @@ public class ZRDDSDataExchangeService implements DataReceivedCallback {
                                     String.valueOf(messageId));
                         }
 
-                        // 等待ZRDDS处理完成并通过回调返回结果
-                        // 这里不需要立即执行回调，因为ZRDDS会通过数据监听器处理并执行回调
-                        log.info("运动数据已发布到ZRDDS，等待异步处理完成: messageId={}", messageId);
+                        // 数据已发布到ZRDDS，等待监听器处理并返回结果
+                        // 注意：这里不再立即执行业务逻辑，而是等待ZRDDS监听器接收数据后处理
+                        log.info("运动数据已发布到ZRDDS，等待监听器接收并处理: messageId={}", messageId);
                     } else {
                         // 发布失败，执行错误回调
+                        log.error("运动数据发布到ZRDDS失败: messageId={}", messageId);
                         Map<String, Object> errorResult = new HashMap<>();
                         errorResult.put("success", false);
-                        errorResult.put("message", "数据发布失败");
+                        errorResult.put("message", "数据发布到ZRDDS失败");
                         callbackRegistryService.executeCallback(String.valueOf(messageId), errorResult);
                     }
                 } catch (Exception e) {
-                    log.error("异步发布运动数据失败: actionType={}, userId={}, exerciseType={}", actionType, userId, exerciseType,
+                    log.error("异步发布运动数据到ZRDDS失败: actionType={}, userId={}, exerciseType={}", actionType, userId,
+                            exerciseType,
                             e);
                     // 执行错误回调
                     Map<String, Object> errorResult = new HashMap<>();
                     errorResult.put("success", false);
-                    errorResult.put("message", "数据发布异常: " + e.getMessage());
+                    errorResult.put("message", "数据发布到ZRDDS异常: " + e.getMessage());
                     callbackRegistryService.executeCallback(String.valueOf(messageId), errorResult);
                 }
             });
@@ -449,6 +413,12 @@ public class ZRDDSDataExchangeService implements DataReceivedCallback {
         try {
             log.info("收到ZRDDS数据: topic={}, data={}", topicName, data);
 
+            // 检查是否已经处理过这条数据，避免重复处理
+            if (isDataAlreadyProcessed(data)) {
+                log.info("数据已处理过，跳过重复处理: topic={}, data={}", topicName, data);
+                return;
+            }
+
             switch (topicName) {
                 case TOPIC_USER_ACTION:
                     dataListener.handleUserAction(data);
@@ -465,8 +435,41 @@ public class ZRDDSDataExchangeService implements DataReceivedCallback {
                 default:
                     log.warn("未知的主题: {}", topicName);
             }
+
+            // 标记数据已处理
+            markDataAsProcessed(data);
         } catch (Exception e) {
             log.error("处理接收到的数据失败: topic={}, data={}", topicName, data, e);
+        }
+    }
+
+    /**
+     * 检查数据是否已经处理过
+     */
+    private boolean isDataAlreadyProcessed(String data) {
+        try {
+            Map<String, Object> dataMap = objectMapper.readValue(data, Map.class);
+            String messageId = (String) dataMap.get("messageId");
+            return messageId != null && processedMessageIds.contains(messageId);
+        } catch (Exception e) {
+            log.error("检查数据是否已处理失败", e);
+            return false;
+        }
+    }
+
+    /**
+     * 标记数据已处理
+     */
+    private void markDataAsProcessed(String data) {
+        try {
+            Map<String, Object> dataMap = objectMapper.readValue(data, Map.class);
+            String messageId = (String) dataMap.get("messageId");
+            if (messageId != null) {
+                processedMessageIds.add(messageId);
+                log.debug("标记数据已处理: messageId={}", messageId);
+            }
+        } catch (Exception e) {
+            log.error("标记数据已处理失败", e);
         }
     }
 
@@ -497,28 +500,6 @@ public class ZRDDSDataExchangeService implements DataReceivedCallback {
     public boolean subscribeTopic(String topicName) {
         return zrddsManagerService.subscribeTopic(topicName);
     }
-//
-//    /**
-//     * 取消订阅指定主题
-//     * 使用真实的ZRDDS中间件
-//     */
-//    public boolean unsubscribeTopic(String topicName) {
-//        return zrddsManagerService.unsubscribeTopic(topicName);
-//    }
-//
-//    /**
-//     * 获取已订阅的主题列表
-//     */
-//    public java.util.Set<String> getSubscribedTopics() {
-//        return zrddsManagerService.getSubscribedTopics();
-//    }
-//
-//    /**
-//     * 检查ZRDDS是否已初始化
-//     */
-//    public boolean isInitialized() {
-//        return zrddsManagerService.isInitialized();
-//    }
 
     /**
      * 获取消息计数器

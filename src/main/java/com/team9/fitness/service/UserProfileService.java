@@ -1,15 +1,12 @@
 package com.team9.fitness.service;
 
 import com.team9.fitness.entity.UserProfile;
-import com.team9.fitness.entity.User;
 import com.team9.fitness.mapper.UserProfileMapper;
 import com.team9.fitness.mapper.UserMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Optional;
 
 /**
  * 用户个人信息服务

@@ -6,6 +6,9 @@ src/main/resources/javadoc
 !**/src/main/**/target/
 !**/src/test/**/target/
 **/*.log
+read/*
+bat/*
+doc/*
 
 ### STS ###
 .apt_generated

@@ -1,0 +1,39 @@
+server:
+  port: 8080
+  address: 0.0.0.0
+  http:
+    port: 8081
+
+spring:
+  application:
+    name: fitness-send
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+
+# ZRDDS配置
+zrdds:
+  domain-id: 0
+  participant-id: 1
+  qos-profile: default_profile
+  # 发送端配置
+  send:
+    topic-name: "fitness-request"
+    data-type: "fitness-request"
+  # 接收端配置
+  receive:
+    topic-name: "fitness-response"
+    data-type: "fitness-response"
+
+# 日志配置
+logging:
+  level:
+    com.team9.fitness: DEBUG
+    com.zrdds: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: log/fitness-send.log
+    max-size: 10MB
+    max-history: 30
