@@ -24,17 +24,14 @@ import java.util.HashMap;
 @Service
 public class ZRDDSDataListener {
 
-    private static final Logger log = LoggerFactory.getLogger(ZRDDSDataListener.class);
-
     @Autowired
     private ZRDDSManagerService zrddsManagerService;
-
     @Autowired
     private ExerciseRecordService exerciseRecordService;
-
     @Autowired
     private CallbackRegistryService callbackRegistryService;
 
+    private static final Logger log = LoggerFactory.getLogger(ZRDDSDataListener.class);
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
 
@@ -102,52 +99,6 @@ public class ZRDDSDataListener {
         } catch (Exception e) {
             log.error("设置ZRDDS主题订阅异常: topic={}", topicName, e);
         }
-    }
-
-    /**
-     * 处理接收到的数据
-     */
-    private void processReceivedData(String topicName, String data) {
-        try {
-            switch (topicName) {
-                case "User/Action":
-                    processUserAction(data);
-                    break;
-                case "Exercise/Data":
-                    processExerciseData(data);
-                    break;
-                case "Diet/Record":
-                    processDietRecord(data);
-                    break;
-                case "Community/Activity":
-                    processCommunityActivity(data);
-                    break;
-                default:
-                    log.warn("未知主题: {}", topicName);
-            }
-        } catch (Exception e) {
-            log.error("处理主题数据失败: topic={}, data={}", topicName, data, e);
-        }
-    }
-
-    private void processUserAction(String data) {
-        log.info("处理用户行为数据: {}", data);
-        // 这里可以添加具体的业务逻辑
-    }
-
-    private void processExerciseData(String data) {
-        log.info("处理运动数据: {}", data);
-        // 这里可以添加具体的业务逻辑
-    }
-
-    private void processDietRecord(String data) {
-        log.info("处理饮食记录数据: {}", data);
-        // 这里可以添加具体的业务逻辑
-    }
-
-    private void processCommunityActivity(String data) {
-        log.info("处理社区活动数据: {}", data);
-        // 这里可以添加具体的业务逻辑
     }
 
     /**

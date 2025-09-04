@@ -28,27 +28,21 @@ import java.nio.charset.StandardCharsets;
 @Service
 public class ZRDDSManagerService {
 
-    private static final Logger log = LoggerFactory.getLogger(ZRDDSManagerService.class);
-
     @Value("${zrdds.domain-id:0}")
     private int domainId;
-
     @Value("${zrdds.participant-id:1}")
     private int participantId;
-
     @Value("${zrdds.qos-profile:udp_dp}")
     private String qosProfile;
-
     @Value("${zrdds.qos-file:ZRDDS_QOS_PROFILES.xml}")
     private String qosFile;
 
+    private static final Logger log = LoggerFactory.getLogger(ZRDDSManagerService.class);
     private boolean initialized = false;
     private DomainParticipant domainParticipant;
     private final Set<String> subscribedTopics = ConcurrentHashMap.newKeySet();
-
     // 存储主题和数据写入器的映射
     private final Map<String, BytesDataWriter> dataWriters = new ConcurrentHashMap<>();
-
     // 使用回调接口避免循环依赖
     private DataReceivedCallback dataReceivedCallback;
 
@@ -116,13 +110,6 @@ public class ZRDDSManagerService {
      */
     public boolean isInitialized() {
         return initialized && domainParticipant != null;
-    }
-
-    /**
-     * 获取域参与者
-     */
-    public DomainParticipant getDomainParticipant() {
-        return domainParticipant;
     }
 
     /**
@@ -226,29 +213,6 @@ public class ZRDDSManagerService {
             log.error("发布数据失败: topic={}, data={}", topicName, data, e);
             return false;
         }
-    }
-
-    /**
-     * 强制重新创建主题发布者（用于故障恢复）
-     */
-    public boolean recreateTopicPublisher(String topicName) {
-        try {
-            log.info("强制重新创建主题发布者: {}", topicName);
-            dataWriters.remove(topicName);
-            BytesDataWriter newWriter = createOrGetTopicPublisher(topicName);
-            return newWriter != null;
-        } catch (Exception e) {
-            log.error("重新创建主题发布者失败: {}", topicName, e);
-            return false;
-        }
-    }
-
-    /**
-     * 检查主题发布者状态
-     */
-    public boolean isTopicPublisherHealthy(String topicName) {
-        BytesDataWriter writer = dataWriters.get(topicName);
-        return writer != null;
     }
 
     /**

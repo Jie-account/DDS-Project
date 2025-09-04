@@ -49,7 +49,6 @@ public class PostCommentController {
             response.put("message", "评论创建成功");
             response.put("data", createdComment);
 
-            // 业务逻辑成功，发布数据到ZRDDS作为记录
             try {
                 Map<String, Object> additionalData = new HashMap<>();
                 additionalData.put("postId", comment.getPostId());
