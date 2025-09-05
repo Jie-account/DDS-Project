@@ -1503,8 +1503,18 @@
             fetch(url)
                 .then(response => response.json())
                 .then(data => {
+                    console.log('API响应数据:', data);
                     if (data.success) {
-                        displayPosts(data.data);
+                        console.log('data.data:', data.data);
+                        console.log('data.data.posts:', data.data?.posts);
+
+                        // 检查posts是否存在且为数组
+                        if (data.data && data.data.posts && Array.isArray(data.data.posts)) {
+                            displayPosts(data.data.posts);
+                        } else {
+                            console.error('posts数据格式错误:', data.data);
+                            postsList.innerHTML = '<div class="error">数据格式错误：posts不是数组</div>';
+                        }
                     } else {
                         postsList.innerHTML = '<div class="error">加载失败：' + data.message + '</div>';
                     }
@@ -1516,6 +1526,17 @@
 
         function displayPosts(posts) {
             const postsList = document.getElementById('postsList');
+
+            console.log('displayPosts接收到的数据:', posts);
+            console.log('posts类型:', typeof posts);
+            console.log('是否为数组:', Array.isArray(posts));
+
+            // 检查posts是否为有效数组
+            if (!posts || !Array.isArray(posts)) {
+                console.error('displayPosts: posts不是有效数组', posts);
+                postsList.innerHTML = '<div class="error">数据格式错误：posts不是数组</div>';
+                return;
+            }
 
             if (posts.length === 0) {
                 postsList.innerHTML = '<div class="loading">暂无动态，快来发布第一条吧！</div>';
@@ -1629,7 +1650,14 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        displayComments(postId, data.data);
+                        // 检查数据格式并处理
+                        let comments = [];
+                        if (data.data && data.data.comments && Array.isArray(data.data.comments)) {
+                            comments = data.data.comments;
+                        } else if (Array.isArray(data.data)) {
+                            comments = data.data;
+                        }
+                        displayComments(postId, comments);
                     } else {
                         commentsSection.innerHTML = '<div class="error">加载评论失败：' + data.message + '</div>';
                     }
@@ -1703,8 +1731,8 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        // 直接更新当前帖子的状态，而不是重新加载所有帖子
-                        updatePostLikeStatus(postId, data);
+                        // 重新加载帖子列表以刷新状态
+                        loadPosts();
                     } else {
                         alert('操作失败：' + data.message);
                     }
@@ -1779,8 +1807,8 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        // 直接更新当前帖子的状态
-                        updatePostFavoriteStatus(postId, data);
+                        // 重新加载帖子列表以刷新状态
+                        loadPosts();
                     } else {
                         alert('操作失败：' + data.message);
                     }
@@ -1854,9 +1882,13 @@
             })
                 .then(response => response.json())
                 .then(data => {
+                    console.log('评论点赞响应数据:', data); // 添加调试日志
                     if (data.success) {
-                        // 直接更新当前评论的状态
-                        updateCommentLikeStatus(commentId, data);
+                        // 从嵌套的数据结构中提取点赞信息
+                        const likeData = data.data || data;
+                        console.log('提取的点赞数据:', likeData); // 添加调试日志
+                        console.log('调用updateCommentLikeStatus，参数:', commentId, likeData); // 添加调试日志
+                        updateCommentLikeStatus(commentId, likeData);
                     } else {
                         alert('操作失败：' + data.message);
                     }
@@ -1874,16 +1906,46 @@
 
         // 更新评论点赞状态
         function updateCommentLikeStatus(commentId, likeData) {
-            const commentElement = document.querySelector(`[onclick="toggleCommentLike(${commentId})"]`);
-            if (!commentElement) return;
+            console.log('更新评论点赞状态:', commentId, likeData); // 添加调试日志
+
+            // 尝试多种选择器来找到评论元素
+            let commentElement = document.querySelector(`[onclick="toggleCommentLike(${commentId})"]`);
+
+            if (!commentElement) {
+                // 如果第一种选择器找不到，尝试其他方式
+                commentElement = document.querySelector(`button[onclick*="toggleCommentLike(${commentId})"]`);
+            }
+
+            if (!commentElement) {
+                // 如果还是找不到，尝试通过父元素查找
+                const allButtons = document.querySelectorAll('button[onclick*="toggleCommentLike"]');
+                commentElement = Array.from(allButtons).find(btn =>
+                    btn.getAttribute('onclick').includes(`toggleCommentLike(${commentId})`)
+                );
+            }
+
+            if (!commentElement) {
+                console.error('找不到评论元素:', commentId);
+                console.log('所有评论按钮:', document.querySelectorAll('button[onclick*="toggleCommentLike"]'));
+                return;
+            }
+
+            console.log('找到的评论元素:', commentElement); // 添加调试日志
 
             const likeCountSpan = commentElement.querySelector('.action-count');
             const likeIcon = commentElement.querySelector('.action-icon');
             const likeText = commentElement.querySelector('.action-text');
 
-            if (!likeCountSpan || !likeIcon || !likeText) return;
+            console.log('找到的子元素:', { likeCountSpan, likeIcon, likeText }); // 添加调试日志
+
+            if (!likeCountSpan || !likeIcon || !likeText) {
+                console.error('找不到必要的子元素:', { likeCountSpan, likeIcon, likeText });
+                console.log('评论元素内容:', commentElement.innerHTML);
+                return;
+            }
 
             if (likeData && likeData.isLiked !== undefined) {
+                console.log('更新点赞状态:', likeData.isLiked); // 添加调试日志
                 // 更新点赞状态
                 if (likeData.isLiked) {
                     commentElement.classList.add('liked');
@@ -1894,11 +1956,14 @@
                     likeIcon.textContent = '🤍';
                     likeText.textContent = '点赞';
                 }
+                console.log('点赞状态已更新');
             }
 
             // 更新点赞数量
             if (likeData && likeData.likeCount !== undefined) {
+                console.log('更新点赞数量:', likeData.likeCount); // 添加调试日志
                 likeCountSpan.textContent = likeData.likeCount;
+                console.log('点赞数量已更新');
             }
         }
 
@@ -2102,6 +2167,18 @@
                 .then(data => {
                     if (data.success) {
                         alert('个人信息保存成功！');
+
+                        // 直接使用修改后的用户名更新currentUser对象
+                        if (currentUser && name) {
+                            currentUser.username = name;
+                            // 更新localStorage中的用户信息
+                            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                            console.log('用户信息已更新:', currentUser);
+                        }
+
+                        // 刷新右上角用户信息显示
+                        updateUserInfo();
+
                         cancelEditProfile();
                         loadUserProfile(); // 重新加载个人信息
                     } else {
@@ -2153,7 +2230,16 @@
                     if (data.success) {
                         const categorySelect = document.getElementById('foodCategory');
                         categorySelect.innerHTML = '<option value="">全部分类</option>';
-                        data.data.forEach(category => {
+
+                        // 检查数据格式并处理
+                        let categories = [];
+                        if (data.data && data.data.categories && Array.isArray(data.data.categories)) {
+                            categories = data.data.categories;
+                        } else if (Array.isArray(data.data)) {
+                            categories = data.data;
+                        }
+
+                        categories.forEach(category => {
                             categorySelect.innerHTML += `<option value="${category}">${category}</option>`;
                         });
                     }
@@ -2176,7 +2262,14 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        displayFoodList(data.data);
+                        // 检查数据格式并处理
+                        let foods = [];
+                        if (data.data && data.data.foods && Array.isArray(data.data.foods)) {
+                            foods = data.data.foods;
+                        } else if (Array.isArray(data.data)) {
+                            foods = data.data;
+                        }
+                        displayFoodList(foods);
                     }
                 })
                 .catch(error => {
@@ -2185,15 +2278,52 @@
         }
 
         function loadAllFoods() {
-            fetch('/api/food-info')
+            // 先获取所有分类，然后获取每个分类的食物
+            fetch('/api/food-info/categories')
                 .then(response => response.json())
                 .then(data => {
-                    if (data.success) {
-                        displayFoodList(data.data);
+                    if (data.success && data.data && data.data.categories) {
+                        const categories = data.data.categories;
+                        const allFoods = [];
+                        let completedRequests = 0;
+
+                        if (categories.length === 0) {
+                            displayFoodList([]);
+                            return;
+                        }
+
+                        // 为每个分类获取食物
+                        categories.forEach(category => {
+                            fetch(`/api/food-info/category/${encodeURIComponent(category)}`)
+                                .then(response => response.json())
+                                .then(categoryData => {
+                                    if (categoryData.success && categoryData.data && categoryData.data.foods) {
+                                        allFoods.push(...categoryData.data.foods);
+                                    }
+                                    completedRequests++;
+
+                                    // 当所有请求完成时，显示所有食物
+                                    if (completedRequests === categories.length) {
+                                        displayFoodList(allFoods);
+                                    }
+                                })
+                                .catch(error => {
+                                    console.error(`加载分类 ${category} 食物失败:`, error);
+                                    completedRequests++;
+
+                                    if (completedRequests === categories.length) {
+                                        displayFoodList(allFoods);
+                                    }
+                                });
+                        });
+                    } else {
+                        console.error('获取食物分类失败:', data.message);
+                        displayFoodList([]);
                     }
                 })
                 .catch(error => {
                     console.error('加载食物列表失败:', error);
+                    displayFoodList([]);
                 });
         }
 
@@ -2208,7 +2338,14 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        displayFoodList(data.data);
+                        // 检查数据格式并处理
+                        let foods = [];
+                        if (data.data && data.data.foods && Array.isArray(data.data.foods)) {
+                            foods = data.data.foods;
+                        } else if (Array.isArray(data.data)) {
+                            foods = data.data;
+                        }
+                        displayFoodList(foods);
                     }
                 })
                 .catch(error => {
@@ -2360,8 +2497,18 @@
             fetch(`/api/diet-records/user/${currentUser.id}/date/${date}`)
                 .then(response => response.json())
                 .then(data => {
+                    console.log('饮食记录API响应数据:', data);
                     if (data.success) {
-                        displayDietRecords(data.data);
+                        console.log('data.data:', data.data);
+                        console.log('data.data.records:', data.data?.records);
+
+                        // 检查records是否存在且为数组
+                        if (data.data && data.data.records && Array.isArray(data.data.records)) {
+                            displayDietRecords(data.data.records);
+                        } else {
+                            console.error('饮食记录数据格式错误:', data.data);
+                            document.getElementById('dietRecordsContent').innerHTML = '<div class="error">数据格式错误：records不是数组</div>';
+                        }
                     } else {
                         document.getElementById('dietRecordsContent').innerHTML = '<div class="error">加载失败：' + data.message + '</div>';
                     }
@@ -2387,6 +2534,17 @@
 
         function displayDietRecords(records) {
             const content = document.getElementById('dietRecordsContent');
+
+            console.log('displayDietRecords接收到的数据:', records);
+            console.log('records类型:', typeof records);
+            console.log('是否为数组:', Array.isArray(records));
+
+            // 检查records是否为有效数组
+            if (!records || !Array.isArray(records)) {
+                console.error('displayDietRecords: records不是有效数组', records);
+                content.innerHTML = '<div class="error">数据格式错误：records不是数组</div>';
+                return;
+            }
 
             if (records.length === 0) {
                 content.innerHTML = '<div class="loading">今日暂无饮食记录</div>';
@@ -2435,7 +2593,16 @@
                     if (data.success) {
                         const categorySelect = document.getElementById('exerciseCategory');
                         categorySelect.innerHTML = '<option value="">所有分类</option>';
-                        data.data.forEach(category => {
+
+                        // 检查数据格式并处理
+                        let categories = [];
+                        if (data.data && data.data.categories && Array.isArray(data.data.categories)) {
+                            categories = data.data.categories;
+                        } else if (Array.isArray(data.data)) {
+                            categories = data.data;
+                        }
+
+                        categories.forEach(category => {
                             categorySelect.innerHTML += `<option value="${category}">${category}</option>`;
                         });
                     }
@@ -2458,7 +2625,16 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        displayExerciseList(data.data);
+                        // 检查数据格式并处理
+                        let exercises = [];
+                        if (data.data && data.data.exercises && Array.isArray(data.data.exercises)) {
+                            exercises = data.data.exercises;
+                        } else if (data.data && data.data.exerciseInfos && Array.isArray(data.data.exerciseInfos)) {
+                            exercises = data.data.exerciseInfos;
+                        } else if (Array.isArray(data.data)) {
+                            exercises = data.data;
+                        }
+                        displayExerciseList(exercises);
                     }
                 })
                 .catch(error => {
@@ -2471,7 +2647,16 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        displayExerciseList(data.data);
+                        // 检查数据格式并处理
+                        let exercises = [];
+                        if (data.data && data.data.exercises && Array.isArray(data.data.exercises)) {
+                            exercises = data.data.exercises;
+                        } else if (data.data && data.data.exerciseInfos && Array.isArray(data.data.exerciseInfos)) {
+                            exercises = data.data.exerciseInfos;
+                        } else if (Array.isArray(data.data)) {
+                            exercises = data.data;
+                        }
+                        displayExerciseList(exercises);
                     }
                 })
                 .catch(error => {
@@ -2490,7 +2675,16 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        displayExerciseList(data.data);
+                        // 检查数据格式并处理
+                        let exercises = [];
+                        if (data.data && data.data.exercises && Array.isArray(data.data.exercises)) {
+                            exercises = data.data.exercises;
+                        } else if (data.data && data.data.exerciseInfos && Array.isArray(data.data.exerciseInfos)) {
+                            exercises = data.data.exerciseInfos;
+                        } else if (Array.isArray(data.data)) {
+                            exercises = data.data;
+                        }
+                        displayExerciseList(exercises);
                     }
                 })
                 .catch(error => {
@@ -2540,7 +2734,7 @@
             fetch(`/api/exercise-records/user/${currentUser.id}/status/进行中`)
                 .then(response => response.json())
                 .then(data => {
-                    if (data.success && data.data.length > 0) {
+                    if (data.success && data.data && data.data.records && data.data.records.length > 0) {
                         alert('请先结束当前运动');
                         return;
                     }
@@ -2615,8 +2809,19 @@
             fetch(`/api/exercise-records/user/${currentUser.id}`)
                 .then(response => response.json())
                 .then(data => {
+                    console.log('运动记录API响应数据:', data);
                     if (data.success) {
-                        displayExerciseRecords(data.data);
+                        console.log('data.data:', data.data);
+                        console.log('data.data.records:', data.data?.records);
+
+                        // 检查records是否存在且为数组
+                        if (data.data && data.data.records && Array.isArray(data.data.records)) {
+                            displayExerciseRecords(data.data.records);
+                        } else {
+                            console.error('运动记录数据格式错误:', data.data);
+                            const content = document.getElementById('exerciseRecordsList');
+                            content.innerHTML = '<p>数据格式错误：records不是数组</p>';
+                        }
                     } else {
                         const content = document.getElementById('exerciseRecordsList');
                         content.innerHTML = '<p>加载运动记录失败</p>';
@@ -2648,8 +2853,19 @@
             fetch(url)
                 .then(response => response.json())
                 .then(data => {
+                    console.log('筛选运动记录API响应数据:', data);
                     if (data.success) {
-                        displayExerciseRecords(data.data);
+                        console.log('data.data:', data.data);
+                        console.log('data.data.records:', data.data?.records);
+
+                        // 检查records是否存在且为数组
+                        if (data.data && data.data.records && Array.isArray(data.data.records)) {
+                            displayExerciseRecords(data.data.records);
+                        } else {
+                            console.error('筛选运动记录数据格式错误:', data.data);
+                            const content = document.getElementById('exerciseRecordsList');
+                            content.innerHTML = '<p>数据格式错误：records不是数组</p>';
+                        }
                     } else {
                         const content = document.getElementById('exerciseRecordsList');
                         content.innerHTML = '<p>筛选运动记录失败</p>';
@@ -2664,6 +2880,17 @@
 
         function displayExerciseRecords(records) {
             const content = document.getElementById('exerciseRecordsList');
+
+            console.log('displayExerciseRecords接收到的数据:', records);
+            console.log('records类型:', typeof records);
+            console.log('是否为数组:', Array.isArray(records));
+
+            // 检查records是否为有效数组
+            if (!records || !Array.isArray(records)) {
+                console.error('displayExerciseRecords: records不是有效数组', records);
+                content.innerHTML = '<p>数据格式错误：records不是数组</p>';
+                return;
+            }
 
             if (records.length === 0) {
                 content.innerHTML = '<p>暂无运动记录</p>';
@@ -2743,13 +2970,13 @@
             fetch(`/api/exercise-records/user/${currentUser.id}/status/进行中`)
                 .then(response => response.json())
                 .then(data => {
-                    if (data.success && data.data.length > 0) {
+                    if (data.success && data.data && data.data.records && data.data.records.length > 0) {
                         // 显示所有进行中的运动
-                        displayOngoingExercises(data.data);
+                        displayOngoingExercises(data.data.records);
 
                         // 如果当前不在运动页面，显示提示信息
                         if (document.getElementById('exerciseSection').classList.contains('hidden')) {
-                            showOngoingExerciseNotification(data.data.length);
+                            showOngoingExerciseNotification(data.data.records.length);
                         }
                     }
                 })
@@ -2950,8 +3177,19 @@
             const avgSpeed = (Math.random() * 10 + 5).toFixed(1); // 5-15 km/h
             const maxSpeed = (parseFloat(avgSpeed) + Math.random() * 5 + 2).toFixed(1); // 比平均值高2-7
 
-            fetch(`/api/exercise-records/${recordId}/end?avgHeartRate=${avgHeartRate}&maxHeartRate=${maxHeartRate}&avgSpeed=${avgSpeed}&maxSpeed=${maxSpeed}`, {
-                method: 'POST'
+            const endData = {
+                avgHeartRate: avgHeartRate,
+                maxHeartRate: maxHeartRate,
+                avgSpeed: parseFloat(avgSpeed),
+                maxSpeed: parseFloat(maxSpeed)
+            };
+
+            fetch(`/api/exercise-records/${recordId}/end`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(endData)
             })
                 .then(response => response.json())
                 .then(data => {

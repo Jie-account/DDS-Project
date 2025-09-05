@@ -23,38 +23,40 @@ import java.util.List;
 @Mapper
 public interface ExerciseRecordMapper {
 
-        @Insert("INSERT INTO exercise_record (user_id, exercise_id, start_time, end_time, duration_seconds, " +
-                        "avg_heart_rate, max_heart_rate, avg_speed, max_speed, status, created_at) " +
-                        "VALUES (#{userId}, #{exerciseId}, #{startTime}, #{endTime}, #{duration.toSeconds()}, " +
+        @Insert("INSERT INTO exercise_record (user_id, exercise_id, exercise_name, start_time, end_time, duration_seconds, "
+                        +
+                        "avg_heart_rate, max_heart_rate, avg_speed, max_speed, status, create_time) " +
+                        "VALUES (#{userId}, #{exerciseId}, #{exerciseName}, #{startTime}, #{endTime}, #{duration.toSeconds()}, "
+                        +
                         "#{avgHeartRate}, #{maxHeartRate}, #{avgSpeed}, #{maxSpeed}, #{status}, NOW())")
         @Options(useGeneratedKeys = true, keyProperty = "id")
         int insert(ExerciseRecord exerciseRecord);
 
-        @Select("SELECT er.*, ei.name as exerciseName, ei.has_speed as hasSpeed, ei.has_heart_rate as hasHeartRate FROM exercise_record er "
+        @Select("SELECT er.*, COALESCE(er.exercise_name, ei.name) as exerciseName, ei.has_speed as hasSpeed, ei.has_heart_rate as hasHeartRate FROM exercise_record er "
                         +
                         "LEFT JOIN exercise_info ei ON er.exercise_id = ei.id " +
                         "WHERE er.id = #{id}")
         ExerciseRecord selectById(Long id);
 
-        @Select("SELECT er.*, ei.name as exerciseName, ei.has_speed as hasSpeed, ei.has_heart_rate as hasHeartRate FROM exercise_record er "
+        @Select("SELECT er.*, COALESCE(er.exercise_name, ei.name) as exerciseName, ei.has_speed as hasSpeed, ei.has_heart_rate as hasHeartRate FROM exercise_record er "
                         +
                         "LEFT JOIN exercise_info ei ON er.exercise_id = ei.id " +
                         "WHERE er.user_id = #{userId} ORDER BY er.start_time DESC")
         List<ExerciseRecord> selectByUserId(Long userId);
 
-        @Select("SELECT er.*, ei.name as exerciseName, ei.has_speed as hasSpeed, ei.has_heart_rate as hasHeartRate FROM exercise_record er "
+        @Select("SELECT er.*, COALESCE(er.exercise_name, ei.name) as exerciseName, ei.has_speed as hasSpeed, ei.has_heart_rate as hasHeartRate FROM exercise_record er "
                         +
                         "LEFT JOIN exercise_info ei ON er.exercise_id = ei.id " +
                         "WHERE er.user_id = #{userId} AND er.status = #{status} ORDER BY er.start_time DESC")
         List<ExerciseRecord> selectByUserIdAndStatus(Long userId, String status);
 
-        @Select("SELECT er.*, ei.name as exerciseName, ei.has_speed as hasSpeed, ei.has_heart_rate as hasHeartRate FROM exercise_record er "
+        @Select("SELECT er.*, COALESCE(er.exercise_name, ei.name) as exerciseName, ei.has_speed as hasSpeed, ei.has_heart_rate as hasHeartRate FROM exercise_record er "
                         +
                         "LEFT JOIN exercise_info ei ON er.exercise_id = ei.id " +
                         "WHERE er.user_id = #{userId} AND DATE(er.start_time) = DATE(#{date}) ORDER BY er.start_time DESC")
         List<ExerciseRecord> selectByUserIdAndDate(Long userId, LocalDateTime date);
 
-        @Select("SELECT er.*, ei.name as exerciseName, ei.has_speed as hasSpeed, ei.has_heart_rate as hasHeartRate FROM exercise_record er "
+        @Select("SELECT er.*, COALESCE(er.exercise_name, ei.name) as exerciseName, ei.has_speed as hasSpeed, ei.has_heart_rate as hasHeartRate FROM exercise_record er "
                         +
                         "LEFT JOIN exercise_info ei ON er.exercise_id = ei.id " +
                         "WHERE er.user_id = #{userId} AND er.exercise_id = #{exerciseId} ORDER BY er.start_time DESC")

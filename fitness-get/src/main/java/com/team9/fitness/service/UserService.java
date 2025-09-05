@@ -294,4 +294,17 @@ public class UserService {
         }
     }
 
+    /**
+     * 根据ID获取用户信息
+     */
+    public User getUserById(Long id) {
+        try {
+            log.info("根据ID获取用户信息: id={}", id);
+            return userMapper.selectById(id);
+        } catch (Exception e) {
+            log.error("获取用户信息失败: id={}", id, e);
+            return null;
+        }
+    }
+
 }

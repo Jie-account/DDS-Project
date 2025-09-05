@@ -18,15 +18,15 @@
         <result column="status" property="status" jdbcType="VARCHAR"/>
         <result column="has_speed" property="hasSpeed" jdbcType="TINYINT"/>
         <result column="has_heart_rate" property="hasHeartRate" jdbcType="TINYINT"/>
-        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
-        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+        <result column="create_time" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updatedAt" jdbcType="TIMESTAMP"/>
     </resultMap>
 
     <!-- 基础字段 -->
     <sql id="Base_Column_List">
         id, user_id, exercise_id, exercise_name, start_time, end_time, duration_seconds,
         avg_heart_rate, max_heart_rate, avg_speed, max_speed, status,
-        has_speed, has_heart_rate, created_at, updated_at
+        has_speed, has_heart_rate, create_time, update_time
     </sql>
 
 </mapper>

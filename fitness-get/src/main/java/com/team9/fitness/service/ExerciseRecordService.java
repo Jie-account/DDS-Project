@@ -54,6 +54,7 @@ public class ExerciseRecordService {
         }
 
         // 设置开始时间和状态
+        exerciseRecord.setExerciseName(exerciseInfo.getName()); // 设置运动名称
         exerciseRecord.setStartTime(LocalDateTime.now());
         exerciseRecord.setStatus("进行中");
         exerciseRecord.setCreatedAtIfNull();
@@ -177,6 +178,7 @@ public class ExerciseRecordService {
             ExerciseRecord exerciseRecord = new ExerciseRecord();
             exerciseRecord.setUserId(userId);
             exerciseRecord.setExerciseId(exerciseId);
+            exerciseRecord.setExerciseName(exerciseInfo.getName()); // 设置运动名称
             exerciseRecord.setStartTime(LocalDateTime.now());
             exerciseRecord.setStatus("进行中");
             exerciseRecord.setCreatedAtIfNull();

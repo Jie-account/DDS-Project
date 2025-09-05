@@ -4,8 +4,10 @@ import com.team9.fitness.dto.FitnessRequest;
 import com.team9.fitness.dto.FitnessResponse;
 import com.zrdds.infrastructure.*;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zrdds.simpleinterface.DDSIF;
 import com.zrdds.domain.DomainParticipant;
 import com.zrdds.domain.DomainParticipantFactory;
@@ -46,6 +48,9 @@ public class ZRDDSSendService {
 
     // 存储等待响应的请求
     private final Map<String, CompletableFuture<FitnessResponse>> pendingRequests = new ConcurrentHashMap<>();
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     private DomainParticipant participant;
     private DataWriter requestWriter;
@@ -175,8 +180,7 @@ public class ZRDDSSendService {
      */
     private byte[] convertRequestToBytes(FitnessRequest request) {
         try {
-            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-            String json = mapper.writeValueAsString(request);
+            String json = objectMapper.writeValueAsString(request);
             return json.getBytes("UTF-8");
         } catch (Exception e) {
             log.error("序列化请求失败", e);
@@ -192,8 +196,7 @@ public class ZRDDSSendService {
             byte[] data = bytes.value.get_contiguous_buffer();
             int length = bytes.value.length();
             String json = new String(data, 0, length, "UTF-8");
-            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-            return mapper.readValue(json, FitnessResponse.class);
+            return objectMapper.readValue(json, FitnessResponse.class);
         } catch (Exception e) {
             log.error("反序列化响应失败", e);
             return null;
@@ -252,7 +255,8 @@ public class ZRDDSSendService {
     /**
      * 发送用户注册请求
      */
-    public CompletableFuture<FitnessResponse> sendUserRegisterRequest(String username, String password, String email) {
+    public CompletableFuture<FitnessResponse> sendUserRegisterRequest(String username, String password,
+            String confirmPassword) {
         try {
             // 创建FitnessRequest对象
             FitnessRequest request = new FitnessRequest();
@@ -266,7 +270,7 @@ public class ZRDDSSendService {
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("username", username);
             requestBody.put("password", password);
-            requestBody.put("email", email);
+            requestBody.put("confirmPassword", confirmPassword);
             request.setBody(requestBody);
 
             return sendRequest(request);

@@ -15,13 +15,13 @@
         <result column="total_fat" property="totalFat" jdbcType="DOUBLE"/>
         <result column="meal_time" property="mealTime" jdbcType="TIMESTAMP"/>
         <result column="meal_type" property="mealType" jdbcType="VARCHAR"/>
-        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="create_time" property="createdAt" jdbcType="TIMESTAMP"/>
     </resultMap>
 
     <!-- 基础字段 -->
     <sql id="Base_Column_List">
         id, user_id, food_id, food_name, amount, total_calories, total_carbohydrates,
-        total_protein, total_fat, meal_time, meal_type, created_at
+        total_protein, total_fat, meal_time, meal_type, create_time
     </sql>
 
 </mapper>

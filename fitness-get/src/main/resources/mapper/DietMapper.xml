@@ -12,13 +12,13 @@
         <result column="total_carbohydrates" property="totalCarbohydrates" jdbcType="DOUBLE"/>
         <result column="total_protein" property="totalProtein" jdbcType="DOUBLE"/>
         <result column="total_fat" property="totalFat" jdbcType="DOUBLE"/>
-        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
-        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+        <result column="create_time" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updatedAt" jdbcType="TIMESTAMP"/>
     </resultMap>
 
     <!-- 基础字段 -->
     <sql id="Base_Column_List">
-        id, user_id, name, description, total_calories, total_carbohydrates, total_protein, total_fat, created_at, updated_at
+        id, user_id, name, description, total_calories, total_carbohydrates, total_protein, total_fat, create_time, update_time
     </sql>
 
 </mapper>

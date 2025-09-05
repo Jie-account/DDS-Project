@@ -1,8 +1,10 @@
 package com.team9.fitness.service.impl;
 
 import com.team9.fitness.entity.DietRecord;
+import com.team9.fitness.entity.FoodInfo;
 import com.team9.fitness.mapper.DietRecordMapper;
 import com.team9.fitness.service.DietRecordService;
+import com.team9.fitness.service.FoodInfoService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,9 @@ public class DietRecordServiceImpl implements DietRecordService {
     @Autowired
     private DietRecordMapper dietRecordMapper;
 
+    @Autowired
+    private FoodInfoService foodInfoService;
+
     @Override
     public DietRecord createDietRecord(DietRecord dietRecord) {
         log.info("创建饮食记录: userId={}, foodId={}, amount={}",
@@ -34,9 +39,63 @@ public class DietRecordServiceImpl implements DietRecordService {
             dietRecord.setCreatedAt(LocalDateTime.now());
         }
 
+        // 计算营养数据
+        calculateNutritionData(dietRecord);
+
         dietRecordMapper.insert(dietRecord);
         log.info("饮食记录创建成功: id={}", dietRecord.getId());
         return dietRecord;
+    }
+
+    /**
+     * 计算营养数据
+     */
+    private void calculateNutritionData(DietRecord dietRecord) {
+        try {
+            if (dietRecord.getFoodId() != null && dietRecord.getAmount() != null) {
+                // 获取食物信息
+                FoodInfo foodInfo = foodInfoService.getFoodInfoById(dietRecord.getFoodId());
+                if (foodInfo != null) {
+                    // 设置食物名称
+                    dietRecord.setFoodName(foodInfo.getName());
+
+                    // 计算营养数据（基于每100g的营养成分）
+                    double amount = dietRecord.getAmount();
+                    double ratio = amount / 100.0; // 转换为100g的比例
+
+                    // 计算总热量
+                    if (foodInfo.getCalories() != null) {
+                        dietRecord.setTotalCalories(Math.round(foodInfo.getCalories() * ratio * 100.0) / 100.0);
+                    }
+
+                    // 计算总碳水化合物
+                    if (foodInfo.getCarbohydrates() != null) {
+                        dietRecord
+                                .setTotalCarbohydrates(Math.round(foodInfo.getCarbohydrates() * ratio * 100.0) / 100.0);
+                    }
+
+                    // 计算总蛋白质
+                    if (foodInfo.getProtein() != null) {
+                        dietRecord.setTotalProtein(Math.round(foodInfo.getProtein() * ratio * 100.0) / 100.0);
+                    }
+
+                    // 计算总脂肪
+                    if (foodInfo.getFat() != null) {
+                        dietRecord.setTotalFat(Math.round(foodInfo.getFat() * ratio * 100.0) / 100.0);
+                    }
+
+                    log.info("营养数据计算完成: 热量={}, 碳水={}, 蛋白={}, 脂肪={}",
+                            dietRecord.getTotalCalories(), dietRecord.getTotalCarbohydrates(),
+                            dietRecord.getTotalProtein(), dietRecord.getTotalFat());
+                } else {
+                    log.warn("食物信息不存在: foodId={}", dietRecord.getFoodId());
+                }
+            } else {
+                log.warn("食物ID或食用量为空，无法计算营养数据");
+            }
+        } catch (Exception e) {
+            log.error("计算营养数据失败", e);
+        }
     }
 
     @Override

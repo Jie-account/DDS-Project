@@ -11,13 +11,13 @@
         <result column="has_speed" property="hasSpeed" jdbcType="TINYINT"/>
         <result column="has_heart_rate" property="hasHeartRate" jdbcType="TINYINT"/>
         <result column="calories_per_hour" property="caloriesPerHour" jdbcType="DOUBLE"/>
-        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
-        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+        <result column="create_time" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updatedAt" jdbcType="TIMESTAMP"/>
     </resultMap>
 
     <!-- 基础字段 -->
     <sql id="Base_Column_List">
-        id, name, description, category, has_speed, has_heart_rate, calories_per_hour, created_at, updated_at
+        id, name, description, category, has_speed, has_heart_rate, calories_per_hour, create_time, update_time
     </sql>
 
 </mapper>

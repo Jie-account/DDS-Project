@@ -16,7 +16,7 @@ public interface DietRecordMapper {
      * 插入饮食记录
      */
     @Insert("INSERT INTO diet_record (user_id, food_id, food_name, amount, total_calories, total_carbohydrates, " +
-            "total_protein, total_fat, meal_time, meal_type, created_at) " +
+            "total_protein, total_fat, meal_time, meal_type, create_time) " +
             "VALUES (#{userId}, #{foodId}, #{foodName}, #{amount}, #{totalCalories}, #{totalCarbohydrates}, " +
             "#{totalProtein}, #{totalFat}, #{mealTime}, #{mealType}, #{createdAt})")
     @Options(useGeneratedKeys = true, keyProperty = "id")

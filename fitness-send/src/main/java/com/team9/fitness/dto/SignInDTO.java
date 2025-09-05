@@ -1,12 +1,18 @@
 package com.team9.fitness.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
  * 用户登录DTO
  */
 @Data
+@Schema(description = "用户登录请求参数")
 public class SignInDTO {
+    
+    @Schema(description = "用户名", example = "testuser", required = true)
     private String username;
+    
+    @Schema(description = "密码", example = "123456", required = true)
     private String password;
 }

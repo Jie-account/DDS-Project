@@ -14,13 +14,13 @@
         <result column="fiber" property="fiber" jdbcType="DOUBLE"/>
         <result column="sodium" property="sodium" jdbcType="DOUBLE"/>
         <result column="description" property="description" jdbcType="LONGVARCHAR"/>
-        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
-        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+        <result column="create_time" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updatedAt" jdbcType="TIMESTAMP"/>
     </resultMap>
 
     <!-- 基础字段 -->
     <sql id="Base_Column_List">
-        id, name, category, calories, protein, carbohydrates, fat, fiber, sodium, description, created_at, updated_at
+        id, name, category, calories, protein, carbohydrates, fat, fiber, sodium, description, create_time, update_time
     </sql>
 
 </mapper>

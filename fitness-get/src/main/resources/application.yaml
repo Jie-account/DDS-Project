@@ -9,7 +9,7 @@ spring:
     name: fitness-get
   datasource:
     driver-class-name: com.mysql.jdbc.Driver
-    url: jdbc:mysql://172.18.112.119:3307/dds?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC&createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8
+    url: jdbc:mysql://172.18.112.119:3307/fitness?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC&createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8
     username: root
     password: 123
   jackson:
@@ -36,6 +36,21 @@ zrdds:
   send:
     topic-name: "fitness-response"
     data-type: "fitness-response"
+
+# Knife4j配置
+knife4j:
+  enable: true
+  openapi:
+    title: Fitness Get API
+    description: Fitness业务逻辑层API文档
+    version: 1.0.0
+    contact:
+      name: Fitness Team
+      email: team9@fitness.com
+  setting:
+    language: zh_cn
+    enable-version: true
+    enable-search: true
 
 # 日志配置
 logging:

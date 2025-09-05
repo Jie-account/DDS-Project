@@ -9,6 +9,5 @@ import lombok.Data;
 public class SignUpDTO {
     private String username;
     private String password;
-    private String email;
     private String confirmPassword;
 }

@@ -25,6 +25,21 @@ zrdds:
     topic-name: "fitness-response"
     data-type: "fitness-response"
 
+# Knife4j配置
+knife4j:
+  enable: true
+  openapi:
+    title: Fitness Send API
+    description: Fitness前端接口层API文档
+    version: 1.0.0
+    contact:
+      name: Fitness Team
+      email: team9@fitness.com
+  setting:
+    language: zh_cn
+    enable-version: true
+    enable-search: true
+
 # 日志配置
 logging:
   level:

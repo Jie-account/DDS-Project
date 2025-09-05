@@ -5,12 +5,7 @@ import com.team9.fitness.dto.FitnessRequest;
 import com.team9.fitness.dto.FitnessResponse;
 import com.team9.fitness.dto.SignInDTO;
 import com.team9.fitness.dto.SignUpDTO;
-import com.team9.fitness.entity.ExerciseRecord;
-import com.team9.fitness.entity.UserProfile;
-import com.team9.fitness.entity.CommunityPost;
-import com.team9.fitness.entity.PostComment;
-import com.team9.fitness.entity.ExerciseInfo;
-import com.team9.fitness.entity.DietRecord;
+import com.team9.fitness.entity.*;
 import com.team9.fitness.service.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +18,7 @@ import jakarta.annotation.PreDestroy;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
+import java.util.Optional;
 import java.util.ArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -249,6 +245,9 @@ public class ZRDDSDataListener {
                 case "USER_REGISTER":
                     response = handleUserRegister(request);
                     break;
+                case "USER_GET_BY_ID":
+                    response = handleUserGetById(request);
+                    break;
                 case "EXERCISE_START":
                     response = handleExerciseStart(request);
                     break;
@@ -345,11 +344,26 @@ public class ZRDDSDataListener {
                 case "FOOD_INFO_GET_CATEGORIES":
                     response = handleFoodInfoGetCategories(request);
                     break;
+                case "FOOD_INFO_GET_ALL":
+                    response = handleFoodInfoGetAll(request);
+                    break;
+                case "FOOD_INFO_GET_BY_CATEGORY":
+                    response = handleFoodInfoGetByCategory(request);
+                    break;
+                case "FOOD_INFO_GET_BY_ID":
+                    response = handleFoodInfoGetById(request);
+                    break;
+                case "FOOD_INFO_SEARCH":
+                    response = handleFoodInfoSearch(request);
+                    break;
                 case "DIET_RECORD_GET_SUMMARY":
                     response = handleDietRecordGetSummary(request);
                     break;
                 case "DIET_RECORD_GET_BY_USER_DATE":
                     response = handleDietRecordGetByUserDate(request);
+                    break;
+                case "DIET_RECORD_CREATE":
+                    response = handleDietRecordCreate(request);
                     break;
                 default:
                     response.setSuccess(false);
@@ -397,19 +411,43 @@ public class ZRDDSDataListener {
             Map<String, Object> body = (Map<String, Object>) request.getBody();
             String username = (String) body.get("username");
             String password = (String) body.get("password");
-            String email = (String) body.get("email");
+            String confirmPassword = (String) body.get("confirmPassword");
 
             SignUpDTO signUpDTO = new SignUpDTO();
             signUpDTO.setUsername(username);
             signUpDTO.setPassword(password);
-            signUpDTO.setEmail(email);
+            signUpDTO.setConfirmPassword(confirmPassword);
 
             ResponseEntity<Map<String, Object>> response = userService.signUp(signUpDTO);
             Map<String, Object> result = response.getBody();
-            return createSuccessResponse(result);
+
+            // 根据UserService返回的结果决定是成功还是失败响应
+            if (result != null && Boolean.TRUE.equals(result.get("success"))) {
+                return createSuccessResponse(result);
+            } else {
+                return createErrorResponse(result != null ? (String) result.get("message") : "注册失败");
+            }
         } catch (Exception e) {
             log.error("处理用户注册失败", e);
             return createErrorResponse("用户注册失败: " + e.getMessage());
+        }
+    }
+
+    private FitnessResponse handleUserGetById(FitnessRequest request) {
+        try {
+            Long userId = Long.valueOf(request.getUserId());
+            User user = userService.getUserById(userId);
+            if (user != null) {
+                Map<String, Object> resultMap = new HashMap<>();
+                resultMap.put("id", user.getId());
+                resultMap.put("username", user.getUsername());
+                return createSuccessResponse(resultMap);
+            } else {
+                return createErrorResponse("用户不存在");
+            }
+        } catch (Exception e) {
+            log.error("获取用户信息失败", e);
+            return createErrorResponse("获取用户信息失败: " + e.getMessage());
         }
     }
 
@@ -680,77 +718,11 @@ public class ZRDDSDataListener {
         }
     }
 
-    // 帖子评论相关处理方法
-    private FitnessResponse handlePostCommentCreate(FitnessRequest request) {
-        try {
-            Map<String, Object> body = (Map<String, Object>) request.getBody();
-            com.team9.fitness.entity.PostComment comment = objectMapper.convertValue(body.get("comment"),
-                    com.team9.fitness.entity.PostComment.class);
+    // 帖子评论相关处理方法（已移动到文件末尾，避免重复定义）
 
-            PostComment createdComment = postCommentService.createComment(comment);
-            if (createdComment != null && createdComment.getId() != null) {
-                Map<String, Object> resultMap = new HashMap<>();
-                resultMap.put("id", createdComment.getId());
-                resultMap.put("postId", createdComment.getPostId());
-                resultMap.put("userId", createdComment.getUserId());
-                resultMap.put("content", createdComment.getContent());
-                resultMap.put("createdAt", createdComment.getCreatedAt());
-                resultMap.put("message", "帖子评论创建成功");
-                return createSuccessResponse(resultMap);
-            } else {
-                return createErrorResponse("帖子评论创建失败");
-            }
-        } catch (Exception e) {
-            log.error("创建帖子评论失败", e);
-            return createErrorResponse("创建帖子评论失败: " + e.getMessage());
-        }
-    }
+    // handlePostCommentGetByPost方法已移动到文件末尾，避免重复定义
 
-    private FitnessResponse handlePostCommentGetByPost(FitnessRequest request) {
-        try {
-            Map<String, Object> body = (Map<String, Object>) request.getBody();
-            Long postId = Long.valueOf(body.get("postId").toString());
-            Long currentUserId = body.get("currentUserId") != null ? Long.valueOf(body.get("currentUserId").toString())
-                    : null;
-
-            List<PostComment> comments = postCommentService.getCommentsByPostId(postId, currentUserId);
-            if (comments != null && !comments.isEmpty()) {
-                Map<String, Object> resultMap = new HashMap<>();
-                resultMap.put("comments", comments);
-                resultMap.put("count", comments.size());
-                resultMap.put("postId", postId);
-                return createSuccessResponse(resultMap);
-            } else {
-                Map<String, Object> resultMap = new HashMap<>();
-                resultMap.put("comments", new ArrayList<>());
-                resultMap.put("count", 0);
-                resultMap.put("postId", postId);
-                return createSuccessResponse(resultMap);
-            }
-        } catch (Exception e) {
-            log.error("获取帖子评论失败", e);
-            return createErrorResponse("获取帖子评论失败: " + e.getMessage());
-        }
-    }
-
-    private FitnessResponse handlePostCommentGetCount(FitnessRequest request) {
-        try {
-            Map<String, Object> body = (Map<String, Object>) request.getBody();
-            Long postId = Long.valueOf(body.get("postId").toString());
-
-            // 获取评论列表并计算数量
-            List<PostComment> comments = postCommentService.getCommentsByPostId(postId, null);
-            int count = comments != null ? comments.size() : 0;
-
-            Map<String, Object> resultMap = new HashMap<>();
-            resultMap.put("postId", postId);
-            resultMap.put("commentCount", count);
-            return createSuccessResponse(resultMap);
-        } catch (Exception e) {
-            log.error("获取帖子评论数量失败", e);
-            return createErrorResponse("获取帖子评论数量失败: " + e.getMessage());
-        }
-    }
+    // handlePostCommentGetCount方法已移动到文件末尾，避免重复定义
 
     // 帖子点赞相关处理方法
     private FitnessResponse handlePostLikeToggle(FitnessRequest request) {
@@ -873,6 +845,19 @@ public class ZRDDSDataListener {
             resultMap.put("message", result ? "评论点赞状态切换成功" : "评论点赞状态切换失败");
             resultMap.put("userId", userId);
             resultMap.put("commentId", commentId);
+
+            if (result) {
+                // 获取更新后的点赞状态和数量
+                Boolean isLiked = commentLikeService.getUserLikeStatus(userId, commentId);
+                int likeCount = commentLikeService.getCommentLikeCount(commentId);
+
+                resultMap.put("isLiked", isLiked);
+                resultMap.put("likeCount", likeCount);
+
+                log.info("评论点赞状态切换成功: userId={}, commentId={}, isLiked={}, likeCount={}",
+                        userId, commentId, isLiked, likeCount);
+            }
+
             return createSuccessResponse(resultMap);
         } catch (Exception e) {
             log.error("切换评论点赞状态失败", e);
@@ -1245,6 +1230,290 @@ public class ZRDDSDataListener {
             log.error("获取饮食记录失败", e);
             response.setSuccess(false);
             response.setMessage("获取饮食记录失败: " + e.getMessage());
+        }
+
+        return response;
+    }
+
+    /**
+     * 处理获取所有食物信息请求
+     */
+    private FitnessResponse handleFoodInfoGetAll(FitnessRequest request) {
+        FitnessResponse response = new FitnessResponse();
+
+        try {
+            List<FoodInfo> foodList = foodInfoService.getAllFoodInfo();
+
+            response.setSuccess(true);
+            response.setMessage("获取食物信息成功");
+            response.setData(Map.of("foods", foodList, "count", foodList.size()));
+            log.info("获取所有食物信息成功: count={}", foodList.size());
+
+        } catch (Exception e) {
+            log.error("获取所有食物信息失败", e);
+            response.setSuccess(false);
+            response.setMessage("获取所有食物信息失败: " + e.getMessage());
+        }
+
+        return response;
+    }
+
+    /**
+     * 处理根据分类获取食物信息请求
+     */
+    private FitnessResponse handleFoodInfoGetByCategory(FitnessRequest request) {
+        FitnessResponse response = new FitnessResponse();
+
+        try {
+            Map<String, Object> body = (Map<String, Object>) request.getBody();
+            String category = body.get("category").toString();
+
+            List<FoodInfo> foodList = foodInfoService.getFoodInfoByCategory(category);
+
+            response.setSuccess(true);
+            response.setMessage("获取分类食物信息成功");
+            response.setData(Map.of("foods", foodList, "count", foodList.size()));
+            log.info("获取分类食物信息成功: category={}, count={}", category, foodList.size());
+
+        } catch (Exception e) {
+            log.error("获取分类食物信息失败", e);
+            response.setSuccess(false);
+            response.setMessage("获取分类食物信息失败: " + e.getMessage());
+        }
+
+        return response;
+    }
+
+    /**
+     * 处理根据ID获取食物信息请求
+     */
+    private FitnessResponse handleFoodInfoGetById(FitnessRequest request) {
+        FitnessResponse response = new FitnessResponse();
+
+        try {
+            Map<String, Object> body = (Map<String, Object>) request.getBody();
+            Long id = Long.valueOf(body.get("id").toString());
+
+            FoodInfo foodInfo = foodInfoService.getFoodInfoById(id);
+            if (foodInfo != null) {
+                response.setSuccess(true);
+                response.setMessage("获取食物信息成功");
+                response.setData(foodInfo);
+                log.info("获取食物信息成功: id={}", id);
+            } else {
+                response.setSuccess(false);
+                response.setMessage("食物信息不存在");
+                log.warn("食物信息不存在: id={}", id);
+            }
+
+        } catch (Exception e) {
+            log.error("获取食物信息失败", e);
+            response.setSuccess(false);
+            response.setMessage("获取食物信息失败: " + e.getMessage());
+        }
+
+        return response;
+    }
+
+    /**
+     * 处理搜索食物信息请求
+     */
+    private FitnessResponse handleFoodInfoSearch(FitnessRequest request) {
+        FitnessResponse response = new FitnessResponse();
+
+        try {
+            Map<String, Object> body = (Map<String, Object>) request.getBody();
+            String keyword = body.get("keyword").toString();
+
+            List<FoodInfo> foodList = foodInfoService.searchFoodInfoByName(keyword);
+
+            response.setSuccess(true);
+            response.setMessage("搜索食物信息成功");
+            response.setData(Map.of("foods", foodList, "count", foodList.size()));
+            log.info("搜索食物信息成功: keyword={}, count={}", keyword, foodList.size());
+
+        } catch (Exception e) {
+            log.error("搜索食物信息失败", e);
+            response.setSuccess(false);
+            response.setMessage("搜索食物信息失败: " + e.getMessage());
+        }
+
+        return response;
+    }
+
+    /**
+     * 处理饮食记录创建请求
+     */
+    private FitnessResponse handleDietRecordCreate(FitnessRequest request) {
+        FitnessResponse response = new FitnessResponse();
+
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> body = (Map<String, Object>) request.getBody();
+            String userId = request.getUserId();
+
+            // 从请求体中获取饮食记录数据
+            com.team9.fitness.entity.DietRecord dietRecord = objectMapper.convertValue(body.get("dietRecord"),
+                    com.team9.fitness.entity.DietRecord.class);
+
+            // 设置用户ID
+            dietRecord.setUserId(Long.valueOf(userId));
+
+            // 调用DietRecordService创建饮食记录
+            DietRecord createdRecord = dietRecordService.createDietRecord(dietRecord);
+
+            if (createdRecord != null && createdRecord.getId() != null) {
+                response.setSuccess(true);
+                response.setMessage("饮食记录创建成功");
+                response.setData(createdRecord);
+                log.info("饮食记录创建成功: userId={}, recordId={}", userId, createdRecord.getId());
+            } else {
+                response.setSuccess(false);
+                response.setMessage("饮食记录创建失败");
+                log.warn("饮食记录创建失败: userId={}", userId);
+            }
+
+        } catch (Exception e) {
+            log.error("创建饮食记录失败", e);
+            response.setSuccess(false);
+            response.setMessage("创建饮食记录失败: " + e.getMessage());
+        }
+
+        return response;
+    }
+
+    /**
+     * 处理帖子评论创建请求
+     */
+    private FitnessResponse handlePostCommentCreate(FitnessRequest request) {
+        FitnessResponse response = new FitnessResponse();
+
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> body = (Map<String, Object>) request.getBody();
+            String userId = request.getUserId();
+
+            // 从请求体中获取评论数据 - 注意数据是嵌套在"comment"对象中的
+            @SuppressWarnings("unchecked")
+            Map<String, Object> commentData = (Map<String, Object>) body.get("comment");
+
+            if (commentData == null) {
+                response.setSuccess(false);
+                response.setMessage("评论数据不能为空");
+                log.warn("评论创建失败: 评论数据为空");
+                return response;
+            }
+
+            Long postId = null;
+            String content = null;
+
+            // 安全地获取postId
+            Object postIdObj = commentData.get("postId");
+            if (postIdObj != null) {
+                postId = Long.valueOf(postIdObj.toString());
+            } else {
+                response.setSuccess(false);
+                response.setMessage("帖子ID不能为空");
+                log.warn("评论创建失败: 帖子ID为空");
+                return response;
+            }
+
+            // 安全地获取content
+            Object contentObj = commentData.get("content");
+            if (contentObj != null) {
+                content = contentObj.toString();
+            } else {
+                response.setSuccess(false);
+                response.setMessage("评论内容不能为空");
+                log.warn("评论创建失败: 评论内容为空");
+                return response;
+            }
+
+            // 调用PostCommentService创建评论
+            PostComment createdComment = postCommentService.addCommentByZRDDS(Long.valueOf(userId), postId, content);
+
+            if (createdComment != null && createdComment.getId() != null) {
+                response.setSuccess(true);
+                response.setStatusCode(200);
+                response.setMessage("评论创建成功");
+                response.setData(createdComment);
+                log.info("评论创建成功: userId={}, postId={}, commentId={}", userId, postId, createdComment.getId());
+            } else {
+                response.setSuccess(false);
+                response.setMessage("评论创建失败");
+                log.warn("评论创建失败: userId={}, postId={}", userId, postId);
+            }
+
+        } catch (Exception e) {
+            log.error("创建评论失败", e);
+            response.setSuccess(false);
+            response.setMessage("创建评论失败: " + e.getMessage());
+        }
+
+        return response;
+    }
+
+    /**
+     * 处理获取帖子评论请求
+     */
+    private FitnessResponse handlePostCommentGetByPost(FitnessRequest request) {
+        FitnessResponse response = new FitnessResponse();
+
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> body = (Map<String, Object>) request.getBody();
+            String currentUserId = request.getUserId();
+
+            Long postId = Long.valueOf(body.get("postId").toString());
+
+            // 调用PostCommentService获取评论列表
+            List<PostComment> comments = postCommentService.getCommentsByPostId(postId, Long.valueOf(currentUserId));
+
+            response.setSuccess(true);
+            response.setStatusCode(200);
+            response.setMessage("获取评论成功");
+            response.setData(Map.of("comments", comments, "count", comments.size()));
+            log.info("获取评论成功: postId={}, count={}", postId, comments.size());
+
+        } catch (Exception e) {
+            log.error("获取评论失败", e);
+            response.setSuccess(false);
+            response.setMessage("获取评论失败: " + e.getMessage());
+        }
+
+        return response;
+    }
+
+    /**
+     * 处理获取评论数量请求
+     */
+    private FitnessResponse handlePostCommentGetCount(FitnessRequest request) {
+        FitnessResponse response = new FitnessResponse();
+
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> body = (Map<String, Object>) request.getBody();
+
+            Long postId = Long.valueOf(body.get("postId").toString());
+
+            // 调用PostCommentService获取评论列表并计算数量
+            List<PostComment> comments = postCommentService.getCommentsByPostId(postId, null);
+            int count = comments != null ? comments.size() : 0;
+
+            Map<String, Object> result = new HashMap<>();
+            result.put("postId", postId);
+            result.put("commentCount", count);
+
+            response.setSuccess(true);
+            response.setStatusCode(200);
+            response.setMessage("获取评论数量成功");
+            response.setData(result);
+            log.info("获取评论数量成功: postId={}, count={}", postId, count);
+
+        } catch (Exception e) {
+            log.error("获取评论数量失败", e);
+            response.setSuccess(false);
+            response.setMessage("获取评论数量失败: " + e.getMessage());
         }
 
         return response;
