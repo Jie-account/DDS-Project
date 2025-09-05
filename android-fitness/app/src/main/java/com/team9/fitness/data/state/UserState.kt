@@ -29,3 +29,4 @@ class UserState @Inject constructor() {
         return _currentUser.value?.id
     }
 }
+

@@ -1314,29 +1314,32 @@
                         showResult('登录成功！', 'success');
 
                         // 修复用户数据获取逻辑
-                        // 后端返回结构: {success: true, message: "登录成功", data: {...}}
-                        // 用户信息在 data.data 中，需要进一步解析
+                        // 后端返回结构: {success: true, message: "登录成功", user: {...}}
+                        // 用户信息直接在 data.user 中
                         let userInfo = null;
 
-                        if (data.data && typeof data.data === 'object') {
-                            // 如果 data.data 是对象，尝试从中获取用户信息
-                            if (data.data.user) {
-                                userInfo = data.data.user;
-                            } else if (data.data.success && data.data.user) {
-                                // 嵌套结构: data.data.user
-                                userInfo = data.data.user;
-                            } else {
-                                // 如果 data.data 本身就是用户信息
-                                userInfo = data.data;
-                            }
+                        console.log('解析登录响应数据:', data);
+
+                        if (data.user) {
+                            // 用户信息直接在 data.user 中
+                            userInfo = data.user;
+                            console.log('从 data.user 获取用户信息:', userInfo);
+                        } else if (data.data && data.data.user) {
+                            // 兼容可能的嵌套结构
+                            userInfo = data.data.user;
+                            console.log('从 data.data.user 获取用户信息:', userInfo);
+                        } else {
+                            console.error('无法从响应中获取用户信息，完整响应:', data);
+                            showResult('登录成功但获取用户信息失败', 'error');
+                            return;
                         }
 
-                        if (userInfo) {
+                        if (userInfo && userInfo.username) {
                             currentUser = userInfo;
                             console.log('成功获取用户信息:', currentUser);
                         } else {
-                            console.error('无法从响应中获取用户信息:', data);
-                            showResult('登录成功但获取用户信息失败', 'error');
+                            console.error('用户信息不完整:', userInfo);
+                            showResult('登录成功但用户信息不完整', 'error');
                             return;
                         }
 
@@ -1393,9 +1396,35 @@
 
         // 更新用户信息显示
         function updateUserInfo() {
+            console.log('updateUserInfo 被调用，currentUser:', currentUser);
+
             if (currentUser) {
-                document.getElementById('username').textContent = currentUser.username;
-                document.getElementById('userAvatar').textContent = currentUser.username.charAt(0).toUpperCase();
+                console.log('currentUser 存在，类型:', typeof currentUser);
+                console.log('currentUser.username:', currentUser.username);
+                console.log('currentUser.userName:', currentUser.userName);
+
+                // 安全地获取用户名，避免 charAt() 错误
+                const username = currentUser.username || currentUser.userName || '用户';
+                console.log('最终使用的 username:', username, '类型:', typeof username);
+
+                document.getElementById('username').textContent = username;
+
+                // 安全地获取用户头像首字母
+                try {
+                    if (username && typeof username === 'string' && username.length > 0) {
+                        const firstChar = username.charAt(0).toUpperCase();
+                        console.log('用户头像首字母:', firstChar);
+                        document.getElementById('userAvatar').textContent = firstChar;
+                    } else {
+                        console.log('username 无效，使用默认头像');
+                        document.getElementById('userAvatar').textContent = 'U';
+                    }
+                } catch (error) {
+                    console.error('设置用户头像时出错:', error);
+                    console.error('username 值:', username);
+                    document.getElementById('userAvatar').textContent = 'U';
+                }
+
                 document.getElementById('userAvatar').style.display = 'flex';
                 document.getElementById('loginBtn').style.display = 'none';
                 document.getElementById('logoutBtn').style.display = 'inline-block';
@@ -1420,9 +1449,17 @@
                 try {
                     currentUser = JSON.parse(savedUser);
                     console.log('从localStorage恢复用户信息:', currentUser);
+
+                    // 验证恢复的用户信息是否完整
+                    if (!currentUser || !currentUser.username) {
+                        console.warn('恢复的用户信息不完整，清除localStorage');
+                        localStorage.removeItem('currentUser');
+                        currentUser = null;
+                    }
                 } catch (e) {
                     console.error('解析用户信息失败:', e);
                     localStorage.removeItem('currentUser');
+                    currentUser = null;
                 }
             } else {
                 console.log('localStorage中没有用户信息');

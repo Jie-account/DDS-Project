@@ -76,3 +76,4 @@ data class AuthState(
     val isSuccess: Boolean = false,
     val errorMessage: String = ""
 )
+

@@ -158,7 +158,8 @@ data class SignInRequest(
 data class ApiResponse<T>(
     val success: Boolean,
     val message: String,
-    val data: T? = null
+    val data: T? = null,
+    val user: T? = null  // 添加user字段以兼容新的响应结构
 )
 
 data class PostComment(

@@ -49,10 +49,31 @@ public class UserController {
                                 .thenApply(response -> {
                                         Map<String, Object> result = new HashMap<>();
                                         if (response.getSuccess()) {
-                                                result.put("success", true);
-                                                result.put("message", "登录成功");
-                                                result.put("data", response.getData());
-                                                log.info("用户登录成功: username={}", signInDTO.getUsername());
+                                                // 检查 data 中是否包含实际的业务结果
+                                                Map<String, Object> data = (Map<String, Object>) response.getData();
+                                                if (data != null && data.containsKey("success")) {
+                                                        // data 中包含业务结果，直接使用
+                                                        Boolean businessSuccess = (Boolean) data.get("success");
+                                                        if (businessSuccess) {
+                                                                result.put("success", true);
+                                                                result.put("message", data.get("message"));
+                                                                result.put("user", data.get("user"));
+                                                                log.info("用户登录成功: username={}",
+                                                                                signInDTO.getUsername());
+                                                        } else {
+                                                                result.put("success", false);
+                                                                result.put("message", data.get("message"));
+                                                                log.warn("用户登录失败: username={}, error={}",
+                                                                                signInDTO.getUsername(),
+                                                                                data.get("message"));
+                                                        }
+                                                } else {
+                                                        // data 中没有业务结果，使用默认成功响应
+                                                        result.put("success", true);
+                                                        result.put("message", "登录成功");
+                                                        result.put("data", response.getData());
+                                                        log.info("用户登录成功: username={}", signInDTO.getUsername());
+                                                }
                                         } else {
                                                 result.put("success", false);
                                                 result.put("message",

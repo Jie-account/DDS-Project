@@ -112,7 +112,7 @@ public class ZRDDSSendService {
 
             // 使用DDSIF.BytesWrite发送数据
             ReturnCode_t result = DDSIF.BytesWrite(domainId, sendTopicName, requestData, requestData.length);
-            if (result != RETCODE_OK) { // 0 表示 RETCODE_OK
+            if (result != RETCODE_OK) {
                 throw new RuntimeException("发送请求失败，返回码: " + result);
             }
 

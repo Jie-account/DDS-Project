@@ -20,14 +20,30 @@ class UserRepository @Inject constructor(
                 )
             )
             if (response.isSuccessful && response.body()?.success == true) {
-                val data = response.body()?.data
-                val user = if (data is Map<*, *> && data.containsKey("user")) {
-                    // 处理嵌套数据结构: data.data.user
-                    @Suppress("UNCHECKED_CAST")
-                    val userMap = data["user"] as? Map<String, Any>
-                    mapToUser(userMap ?: emptyMap())
-                } else {
-                    User()
+                val responseBody = response.body()
+                val user = when {
+                    // 新结构：直接返回user字段
+                    responseBody?.user != null -> {
+                        if (responseBody.user is Map<*, *>) {
+                            @Suppress("UNCHECKED_CAST")
+                            mapToUser(responseBody.user as Map<String, Any>)
+                        } else {
+                            responseBody.user as? User ?: User()
+                        }
+                    }
+                    // 兼容旧结构：data字段中包含user
+                    responseBody?.data is Map<*, *> -> {
+                        @Suppress("UNCHECKED_CAST")
+                        val dataMap = responseBody.data as Map<String, Any>
+                        if (dataMap.containsKey("user")) {
+                            @Suppress("UNCHECKED_CAST")
+                            val userMap = dataMap["user"] as? Map<String, Any>
+                            mapToUser(userMap ?: emptyMap())
+                        } else {
+                            User()
+                        }
+                    }
+                    else -> User()
                 }
                 Result.success(user)
             } else {
@@ -47,14 +63,30 @@ class UserRepository @Inject constructor(
                 )
             )
             if (response.isSuccessful && response.body()?.success == true) {
-                val data = response.body()?.data
-                val user = if (data is Map<*, *> && data.containsKey("user")) {
-                    // 处理嵌套数据结构: data.data.user
-                    @Suppress("UNCHECKED_CAST")
-                    val userMap = data["user"] as? Map<String, Any>
-                    mapToUser(userMap ?: emptyMap())
-                } else {
-                    User()
+                val responseBody = response.body()
+                val user = when {
+                    // 新结构：直接返回user字段
+                    responseBody?.user != null -> {
+                        if (responseBody.user is Map<*, *>) {
+                            @Suppress("UNCHECKED_CAST")
+                            mapToUser(responseBody.user as Map<String, Any>)
+                        } else {
+                            responseBody.user as? User ?: User()
+                        }
+                    }
+                    // 兼容旧结构：data字段中包含user
+                    responseBody?.data is Map<*, *> -> {
+                        @Suppress("UNCHECKED_CAST")
+                        val dataMap = responseBody.data as Map<String, Any>
+                        if (dataMap.containsKey("user")) {
+                            @Suppress("UNCHECKED_CAST")
+                            val userMap = dataMap["user"] as? Map<String, Any>
+                            mapToUser(userMap ?: emptyMap())
+                        } else {
+                            User()
+                        }
+                    }
+                    else -> User()
                 }
                 Result.success(user)
             } else {

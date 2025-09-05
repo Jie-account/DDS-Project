@@ -103,3 +103,4 @@ data class ProfileState(
     val userProfile: UserProfile? = null,
     val errorMessage: String = ""
 )
+
